@@ -155,7 +155,7 @@ export const PotentialSavingsTable = ({
                 type="single"
                 value={selectedType}
                 onValueChange={handleTypeChange}
-                className="p-1 rounded-lg w-64 bg-muted"
+                className="p-1 rounded-lg w-96 bg-muted"
               >
                 <ToggleGroupItem
                   value="0"
@@ -177,6 +177,13 @@ export const PotentialSavingsTable = ({
                   className="data-[state=on]:bg-white data-[state=on]:text-black"
                 >
                   Working Adult
+                </ToggleGroupItem>
+                <ToggleGroupItem
+                  value="3"
+                  aria-label="Apprentice"
+                  className="data-[state=on]:bg-white data-[state=on]:text-black"
+                >
+                  Apprentice  
                 </ToggleGroupItem>
               </ToggleGroup>
             </div>
