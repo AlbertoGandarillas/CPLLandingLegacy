@@ -9,7 +9,6 @@ import {
 } from "lucide-react";
 import StatCard from "./StatCard";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
-import { CollapsibleTrigger } from "@radix-ui/react-collapsible";
 
 interface SummaryStatsProps {
   data: {
