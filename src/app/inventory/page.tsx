@@ -361,23 +361,23 @@ export default function InventoryPage() {
         <div className="w-full lg:w-[550px] lg:flex-none">
           <Tabs defaultValue="crs" className="w-full">
             <TabsList className="flex w-full overflow-x-auto">
-              <TabsTrigger value="crs" className="text-xs whitespace-nowrap">
+              <TabsTrigger value="crs" className="text-xs whitespace-nowrap text-black">
                 Credit Recommendations
               </TabsTrigger>
               <TabsTrigger
                 value="industry"
-                className="text-xs whitespace-nowrap"
+                className="text-xs whitespace-nowrap text-black"
                 title="CPL Exhibits are collections of Credit Recommendations, either from ACE in the case of Military CPL or MAP for all other CPL"
               >
                 CPL Exhibits
               </TabsTrigger>
               <TabsTrigger
                 value="topcodes"
-                className="text-xs whitespace-nowrap"
+                className="text-xs whitespace-nowrap text-black"
               >
                 TOP Codes
               </TabsTrigger>
-              <TabsTrigger value="cids" className="text-xs whitespace-nowrap">
+              <TabsTrigger value="cids" className="text-xs whitespace-nowrap text-black">
                 C-ID Numbers
               </TabsTrigger>
             </TabsList>
@@ -589,9 +589,10 @@ export default function InventoryPage() {
                       id="cccc-filter"
                       checked={isCCCChecked}
                       onCheckedChange={handleCCCChange}
+                      aria-label={isCCCChecked ? "Show all recommendations" : "Show CCC statewide recommendations only"}
                     />
                     <Label htmlFor="cccc-filter">
-                      {isCCCChecked
+                      {isCCCChecked 
                         ? "All Recommendations"
                         : "CCC Statewide Recommendations Only"}
                     </Label>

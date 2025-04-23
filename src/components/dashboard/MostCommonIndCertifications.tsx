@@ -124,8 +124,6 @@ export const MostCommonIndCertifications = ({
             <TableRow>
               <TableCell
                 sx={{
-                  backgroundColor: "hsl(var(--muted))",
-                  color: "hsl(var(--muted-foreground))",
                   fontWeight: "bold",
                   fontSize: "12px",
                   fontFamily: "var(--font-sans)",
@@ -142,8 +140,6 @@ export const MostCommonIndCertifications = ({
               <TableCell
                 align="right"
                 sx={{
-                  backgroundColor: "hsl(var(--muted))",
-                  color: "hsl(var(--muted-foreground))",
                   fontWeight: "bold",
                   fontSize: "12px",
                   fontFamily: "var(--font-sans)",
