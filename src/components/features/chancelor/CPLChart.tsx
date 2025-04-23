@@ -358,7 +358,7 @@ const CPLChart: React.FC<CPLChartProps> = ({ data }) => {
                 />
                 <Bar
                   dataKey="impactScore"
-                  fill="#0EA5E9"
+                  fill="#1e3964"
                   onMouseOver={(data, index) => handleMouseOver(data, index)}
                   onMouseOut={handleMouseOut}
                 >
@@ -367,10 +367,8 @@ const CPLChart: React.FC<CPLChartProps> = ({ data }) => {
                       key={`cell-${index}`}
                       fill={
                         hoveredIndex === index
-                          ? "#1d3864"
-                          : `rgb(14, 165, 233, ${
-                              0.4 + (entry.impactScore / maxScore) * 0.6
-                            })`
+                          ? "#0EA5E9"
+                          : `#1e3964`
                       }
                     />
                   ))}
