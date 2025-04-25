@@ -34,8 +34,8 @@ export function CollabArticulationsDataTable({
   return (
     <div className="max-h-[300px] overflow-auto pl-2 py-2">
       <Table className="w-full">
-        <TableHeader className="sticky top-0 bg-white z-10">
-          <TableRow className="bg-muted text-gray-800">
+        <TableHeader className="sticky top-0 z-10">
+          <TableRow className="">
             <TableHead className="text-xs w-[100px] text-center">Course</TableHead>
             <TableHead className="text-xs w-[80px]">Status</TableHead>
             <TableHead className="text-xs">College</TableHead>

@@ -2,6 +2,7 @@ import { Input } from "@/components/ui/input";
 import { CircleX, Search } from "lucide-react";
 import { useState, useCallback, forwardRef, useImperativeHandle } from "react";
 import debounce from "lodash/debounce";
+import { Label } from "@/components/ui/label";
 
 interface SearchBarProps {
   onSearch: (term: string) => void;
@@ -10,6 +11,7 @@ interface SearchBarProps {
   className?: string;
   inputClassName?: string;
   value?: string;
+  id?: string;
 }
 
 export interface SearchBarRef {
@@ -25,6 +27,7 @@ const SearchBar = forwardRef<SearchBarRef, SearchBarProps>(
       className = "",
       inputClassName = "",
       value = "",
+      id = "search-input",
     },
     ref
   ) => {
@@ -58,20 +61,34 @@ const SearchBar = forwardRef<SearchBarRef, SearchBarProps>(
     }));
 
     return (
-      <div className={`relative ${className}`}>
-        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" />
+      <div className={`relative ${className}`} role="search">
+        <Label htmlFor={id} className="sr-only">
+          Search
+        </Label>
+        <Search 
+          className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none" 
+          aria-hidden="true"
+        />
         <Input
-          type="text"
+          type="search"
+          id={id}
+          name="search"
           placeholder={placeholder}
           className={`pl-10 pr-10 w-full ${inputClassName}`}
           value={searchTerm}
           onChange={handleSearchChange}
+          aria-label={placeholder}
+          role="searchbox"
         />
         {searchTerm && (
-          <CircleX
-            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer"
+          <button
+            type="button"
             onClick={handleClear}
-          />
+            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 cursor-pointer"
+            aria-label="Clear search"
+          >
+            <CircleX aria-hidden="true" />
+          </button>
         )}
       </div>
     );

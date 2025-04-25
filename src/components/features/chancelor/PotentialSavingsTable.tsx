@@ -78,6 +78,10 @@ export const PotentialSavingsTable = ({
         Students: item.Students,
         AvgUnits: item.AverageUnits,
         Units: item.Units,
+        ElectiveCredits: item.ElectiveCredits,
+        AreaCredits: item.AreaCredits,
+        CourseCredits: item.CourseCredits,
+
       }));
   }, [data]);
 
@@ -156,24 +160,25 @@ export const PotentialSavingsTable = ({
                 value={selectedType}
                 onValueChange={handleTypeChange}
                 className="p-1 rounded-lg w-64 bg-muted"
+                aria-label="Filter type"
               >
                 <ToggleGroupItem
                   value="0"
-                  aria-label="All"
+                  aria-label="Show all data"
                   className="data-[state=on]:bg-white data-[state=on]:text-black"
                 >
                   All
                 </ToggleGroupItem>
                 <ToggleGroupItem
                   value="1"
-                  aria-label="Military"
+                  aria-label="Show military data only"
                   className="data-[state=on]:bg-white data-[state=on]:text-black"
                 >
                   Military
                 </ToggleGroupItem>
                 <ToggleGroupItem
                   value="2"
-                  aria-label="Working Adult"
+                  aria-label="Show working adult data only"
                   className="data-[state=on]:bg-white data-[state=on]:text-black"
                 >
                   Working Adult
@@ -181,7 +186,7 @@ export const PotentialSavingsTable = ({
               </ToggleGroup>
             </div>
             <div className="lg:col-span-1 md:col-span-1 text-center">
-              <span className="text-xs font-bold pr-2">Academic Year </span>
+              <label htmlFor="catalog-year" className="text-xs font-bold pr-2">Academic Year</label>
               <DropdownCatalogYear
                 selectedCatalogYear={selectedCatalogYear}
                 onCatalogYearSelect={handleCatalogYearSelect}
@@ -194,6 +199,7 @@ export const PotentialSavingsTable = ({
                 variant="secondary"
                 onClick={() => exportToExcel(filteredData, "PotentialSavings")}
                 className="w-40"
+                aria-label="Export data to Excel"
               >
                 <FileSpreadsheet className="h-4 w-4 mr-2" />
                 Export to Excel
@@ -201,12 +207,15 @@ export const PotentialSavingsTable = ({
             </div>
           </div>
           <div className="w-full mb-4">
-                <Input
-                  placeholder="Filter Colleges..."
-                  value={filterValue}
-                  onChange={(event) => setFilterValue(event.target.value)}
-                  className="w-full"
-                />
+            <label htmlFor="college-filter" className="sr-only">Filter Colleges</label>
+            <Input
+              id="college-filter"
+              placeholder="Filter Colleges..."
+              value={filterValue}
+              onChange={(event) => setFilterValue(event.target.value)}
+              className="w-full"
+              aria-label="Filter colleges"
+            />
           </div>          
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-4 mb-4">
             <SummaryStats

@@ -116,21 +116,24 @@ export const MostCommonCRs = ({
   return (
     <div>
       <div className="flex items-center pb-4">
+        <label htmlFor="cr-filter" className="sr-only">
+          Filter credit recommendations
+        </label>
         <Input
+          id="cr-filter"
           placeholder="Filter credit recommendations..."
           value={filterValue}
           onChange={(event) => setFilterValue(event.target.value)}
           className="w-full"
+          aria-label="Filter credit recommendations"
         />
       </div>
       <TableContainer component={Paper} sx={{ maxHeight: "380px" }}>
-        <Table stickyHeader>
+        <Table stickyHeader aria-label="Credit recommendations table">
           <TableHead>
             <TableRow>
               <TableCell
                 sx={{
-                  backgroundColor: "hsl(var(--muted))",
-                  color: "hsl(var(--muted-foreground))",
                   fontWeight: "bold",
                   fontSize: "12px",
                   fontFamily: "var(--font-sans)",
@@ -147,8 +150,6 @@ export const MostCommonCRs = ({
               <TableCell
                 align="right"
                 sx={{
-                  backgroundColor: "hsl(var(--muted))",
-                  color: "hsl(var(--muted-foreground))",
                   fontWeight: "bold",
                   fontSize: "12px",
                   fontFamily: "var(--font-sans)",

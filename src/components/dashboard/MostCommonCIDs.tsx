@@ -133,8 +133,6 @@ export const MostCommonCIDs = ({
             <TableRow>
               <TableCell
                 sx={{
-                  backgroundColor: "hsl(var(--muted))",
-                  color: "hsl(var(--muted-foreground))",
                   fontWeight: "bold",
                   fontSize: "12px",
                   fontFamily: "var(--font-sans)",
@@ -150,8 +148,6 @@ export const MostCommonCIDs = ({
               </TableCell>
               <TableCell
                 sx={{
-                  backgroundColor: "hsl(var(--muted))",
-                  color: "hsl(var(--muted-foreground))",
                   fontWeight: "bold",
                   fontSize: "12px",
                   fontFamily: "var(--font-sans)",
@@ -168,8 +164,6 @@ export const MostCommonCIDs = ({
               <TableCell
                 align="right"
                 sx={{
-                  backgroundColor: "hsl(var(--muted))",
-                  color: "hsl(var(--muted-foreground))",
                   fontWeight: "bold",
                   fontSize: "12px",
                   fontFamily: "var(--font-sans)",
