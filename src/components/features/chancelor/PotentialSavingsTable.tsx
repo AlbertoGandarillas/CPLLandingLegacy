@@ -61,8 +61,10 @@ export const PotentialSavingsTable = ({
         Units: item.Units,
         MilitaryCredits: item.MilitaryCredits,
         NonMilitaryCredits: item.NonMilitaryCredits,
+        ApprenticeshipCredits: item.ApprenticeshipCredits,
         MilitaryStudents: item.MilitaryStudents,
         NonMilitaryStudents: item.NonMilitaryStudents,
+        AprenticeStudents: item.AprenticeStudents,
       }));
   }, [data]);
 

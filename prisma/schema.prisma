@@ -542,8 +542,10 @@ model PotentialCPLSavings {
   Combined     Float
   MilitaryCredits     Float
   NonMilitaryCredits  Float
+  ApprenticeshipCredits Float
   MilitaryStudents    Int
   NonMilitaryStudents Int
+  AprenticeStudents Int
    @@id([Sorder, CollegeID])
   @@map("_PotentialCPLSavings")
 }

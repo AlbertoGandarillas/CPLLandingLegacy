@@ -20,8 +20,10 @@ interface SummaryStatsProps {
     Students: number;
     MilitaryCredits: number;
     NonMilitaryCredits: number;
+    ApprenticeshipCredits: number;
     MilitaryStudents: number;
     NonMilitaryStudents: number;
+    AprenticeStudents: number;
     Units: number;
   }[];
   formatCurrency: (value: number) => string;
@@ -60,7 +62,7 @@ export const SummaryStats = ({ data, formatCurrency, selectedType }: SummaryStat
                 </div>
                 <div className="text-center">
                   <p>Apprentice</p>
-                  <p>{ item.NonMilitaryCredits > 0 ? item.NonMilitaryCredits.toLocaleString() : "0"}</p>
+                  <p>{ item.ApprenticeshipCredits > 0 ? item.ApprenticeshipCredits.toLocaleString() : "0"}</p>
                 </div>
               </div>
             ) : selectedType === "1" ? (
@@ -77,7 +79,7 @@ export const SummaryStats = ({ data, formatCurrency, selectedType }: SummaryStat
             ) : (
               <div className="w-full text-sm text-center">
                   <p>Apprentice</p>
-                  <p>{ item.NonMilitaryCredits > 0 ? item.NonMilitaryCredits.toLocaleString() : "0"}</p>
+                  <p>{ item.ApprenticeshipCredits > 0 ? item.ApprenticeshipCredits.toLocaleString() : "0"}</p>
               </div>
             )}
           </StatCard>
@@ -99,7 +101,7 @@ export const SummaryStats = ({ data, formatCurrency, selectedType }: SummaryStat
                   </div>
                   <div className="text-center">
                     <p>Apprentice</p>
-                    <p>{ item.NonMilitaryStudents > 0 ? item.NonMilitaryStudents.toLocaleString() : "0"}</p>
+                    <p>{ item.AprenticeStudents > 0 ? item.AprenticeStudents.toLocaleString() : "0"}</p>
                   </div>
                 </div>
               ) : selectedType === "1" ? (
@@ -115,7 +117,7 @@ export const SummaryStats = ({ data, formatCurrency, selectedType }: SummaryStat
               ) : (
                 <div className="w-full text-sm text-center">
                     <p>Apprentice</p>
-                    <p>{ item.NonMilitaryStudents > 0 ? item.NonMilitaryStudents.toLocaleString() : "0"}</p>
+                    <p>{ item.AprenticeStudents > 0 ? item.AprenticeStudents.toLocaleString() : "0"}</p>
                 </div>
               )}
             </div>
