@@ -126,30 +126,40 @@ export default function ArticulationCard({
               <div
                 className="cursor-pointer pointer-events-auto"
                 onClick={handleToggleSelection}
+                role="button"
+                tabIndex={0}
+                onKeyPress={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    handleToggleSelection();
+                  }
+                }}
+                aria-label={isSelected ? "Remove course from CPL Review" : "Add course to CPL Review"}
               >
                 <TooltipProvider>
                   <Tooltip>
-                    <TooltipTrigger>
-                      <Star
-                        className="h-5 w-5"
-                        fill={
-                          isSelected
-                            ? PrimaryBackgroundColor
+                    <TooltipTrigger asChild>
+                      <span className="inline-flex" role="img" aria-hidden="true">
+                        <Star
+                          className="h-5 w-5"
+                          fill={
+                            isSelected
                               ? PrimaryBackgroundColor
-                              : "#1d4ed8"
-                            : "#c1c1c1"
-                        }
-                        color={
-                          isSelected
-                            ? PrimaryBackgroundColor
+                                ? PrimaryBackgroundColor
+                                : "#1d4ed8"
+                              : "#c1c1c1"
+                          }
+                          color={
+                            isSelected
                               ? PrimaryBackgroundColor
-                              : "#1d4ed8"
-                            : "#c1c1c1"
-                        }
-                      />
+                                ? PrimaryBackgroundColor
+                                : "#1d4ed8"
+                              : "#c1c1c1"
+                          }
+                        />
+                      </span>
                     </TooltipTrigger>
                     <TooltipContent>
-                      <p>Add this course to your CPL Review</p>
+                      <p>{isSelected ? "Remove this course from your CPL Review" : "Add this course to your CPL Review"}</p>
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>

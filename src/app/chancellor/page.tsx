@@ -401,16 +401,17 @@ export default function Home() {
                   <div className="flex items-center justify-start gap-2 w-full">
                   {viewMode === "grid" && (
                     <>
-                      <Switch
-                        id="cccc-filter"
-                        checked={isCCCChecked}
-                        onCheckedChange={handleCCCChange}
-                      />
-                      <Label htmlFor="cccc-filter">
-                        {isCCCChecked
-                          ? "All Recommendations"
-                          : "CCC Statewide Recommendations Only"}
-                      </Label>
+                    <Switch
+                      id="cccc-filter"
+                      checked={isCCCChecked}
+                      onCheckedChange={handleCCCChange}
+                      aria-label={isCCCChecked ? "Show all recommendations" : "Show CCC statewide recommendations only"}
+                    />
+                    <Label htmlFor="cccc-filter">
+                      {isCCCChecked 
+                        ? "All Recommendations"
+                        : "CCC Statewide Recommendations Only"}
+                    </Label>
                       <Label htmlFor="status-filter">Status :</Label>
                         <Select
                           value={selectedStatus || "all"}

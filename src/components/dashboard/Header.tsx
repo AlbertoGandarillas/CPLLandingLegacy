@@ -28,8 +28,10 @@ export function Header({ actionItems }: HeaderProps) {
               variant="ghost"
               size="icon"
               className="md:hidden text-white"
+              aria-label="Open menu"
             >
               <Menu className="h-6 w-6" />
+              <span className="sr-only">Menu</span>
             </Button>
           </SheetTrigger>
           <SheetContent side="left" className="w-[300px] sm:w-[400px]">

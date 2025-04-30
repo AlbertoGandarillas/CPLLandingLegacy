@@ -546,6 +546,9 @@ model PotentialCPLSavings {
   MilitaryStudents    Int
   NonMilitaryStudents Int
   AprenticeStudents Int
+  ElectiveCredits     Float
+  AreaCredits         Float
+  CourseCredits       Float
    @@id([Sorder, CollegeID])
   @@map("_PotentialCPLSavings")
 }
@@ -560,9 +563,9 @@ model CPLRequest {
   firstName                 String
   lastName                  String
   email                     String
-  hasCCCApplyId             Boolean
+  hasCCCApplyId             Boolean?
   cccApplyId                String?
-  selectedCourses           String
+  selectedCourses           String?
   unlistedQualifications    String?
   createdAt                 DateTime @default(now())
   CollegeID                 Int?

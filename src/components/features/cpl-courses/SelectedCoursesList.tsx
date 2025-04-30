@@ -86,8 +86,12 @@ export default function SelectedCoursesList({ CollegeID }: SelectedCoursesListPr
                     variant="ghost"
                     size="sm"
                     onClick={() => handleToggleSelection(articulation)}
+                    aria-label={`Remove ${articulation.Subject} ${articulation.CourseNumber} from selected courses`}
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <span className="sr-only">
+                      Remove {articulation.Subject} {articulation.CourseNumber}
+                    </span>
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </li>
               ))}
@@ -97,8 +101,12 @@ export default function SelectedCoursesList({ CollegeID }: SelectedCoursesListPr
               className="mt-4 w-full" 
               size="sm" 
               onClick={handleClearAll}
+              aria-label="Clear all selected courses"
             >
-              Clear All
+              <span className="flex items-center gap-2">
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                Clear All
+              </span>
             </Button>
           </>
         )}
