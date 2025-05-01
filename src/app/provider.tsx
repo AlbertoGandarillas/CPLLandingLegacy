@@ -40,6 +40,13 @@ function PostHogPageView() {
 
       posthog.capture('$pageview', { '$current_url': url })
     }
+
+    // Cleanup function to track page leave
+    return () => {
+      if (posthog) {
+        posthog.capture('$pageleave')
+      }
+    }
   }, [pathname, searchParams, posthog])
 
   return null
