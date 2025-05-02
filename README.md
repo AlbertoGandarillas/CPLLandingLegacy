@@ -1,36 +1,160 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# CPL Landing Pages
+
+A Next.js application for managing Credit for Prior Learning landing pages.
+
+## Prerequisites
+
+Before you begin, ensure you have the following installed:
+- Node.js (v18 or higher)
+- npm or yarn
+- SQL Server (2019 or higher)
+- SQL Server Configuration Manager
+- Git
 
 ## Getting Started
 
-First, run the development server:
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/AlbertoGandarillas/CPLLandingPages.git
+cd CPLLandingPages
+```
+
+### 2. Environment Setup
+
+Update the following environment files:
+
+#### `.env`
+```env
+# Database Configuration
+DATABASE_URL="sqlserver://localhost:1433;database=YourDatabaseName;user=YourUsername;password=YourPassword;trustServerCertificate=true"
+```
+
+### 3. SQL Server Configuration
+
+1. Open SQL Server Configuration Manager
+2. Navigate to SQL Server Network Configuration
+3. Enable TCP/IP protocol
+4. Ensure port 1433 is enabled and not blocked by firewall
+5. Restart SQL Server service
+
+### 4. Install Dependencies
+
+```bash
+npm install
+# or
+yarn install
+```
+
+### 5. Database Setup
+
+1. Generate Prisma client:
+```bash
+npx prisma generate
+```
+
+### 6. Start the Development Server
 
 ```bash
 npm run dev
 # or
 yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The application will be available at `http://localhost:3000`
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Project Structure
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+```
+# CPL Landing Pages
 
-## Learn More
+[Previous content remains the same until Project Structure section]
 
-To learn more about Next.js, take a look at the following resources:
+## Project Structure
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+src/
+├── app/                    # Next.js App Router directory
+├── components/            # React components
+│   ├── chancellor/       # College-specific components
+│   ├── shared/           # Shared components
+│   └── ui/               # Base UI components
+├── contexts/             # React contexts
+├── hooks/                # Custom React hooks
+├── services/             # Service layer
+├── types/                # TypeScript types
+└── utils/                # Utility functions
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
+### Directory Descriptions
 
-## Deploy on Vercel
+#### `app/`
+The main application directory using Next.js App Router. Contains:
+- API routes for backend functionality
+- Page components and layouts
+- Route handlers and middleware
+- Server-side components and data fetching
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+#### `components/`
+Contains all React components organized by their purpose:
+- **chancellor/**: Components specific to college administration
+  - Dashboard components
+  - College-specific UI elements
+  - Administrative tools
+- **shared/**: Reusable components used across the application
+  - Common UI elements
+  - Layout components
+  - Feature-specific components
+- **ui/**: Base UI components and design system
+  - Form elements
+  - Navigation components
+  - Modal and dialog components
+  - Data display components
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+#### `contexts/`
+React Context providers for global state management:
+- Application-wide state
+- Theme management
+- User preferences
+- College settings
+
+#### `hooks/`
+Custom React hooks for reusable logic:
+- Data fetching
+- State management
+- UI interactions
+- Analytics tracking
+- Form handling
+
+#### `services/`
+External service integrations and business logic:
+- API communication
+- Analytics services
+- Email services
+- Authentication services
+- Data processing
+
+#### `types/`
+TypeScript type definitions and interfaces:
+- API response types
+- Component props
+- State types
+- Utility types
+
+#### `utils/`
+Helper functions and utilities:
+- Data formatting
+- Validation
+- API helpers
+- Common calculations
+- Date handling
+
+```
+
+## Contributing
+
+1. Fork the repository
+2. Create your feature branch
+3. Commit your changes
+4. Push to the branch
+5. Create a Pull Request
