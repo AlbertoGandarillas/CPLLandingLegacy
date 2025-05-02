@@ -72,7 +72,7 @@ The application will be available at `http://localhost:3000`
 
 ## Project Structure
 
-```
+```plaintext
 src/
 ├── app/                    # Next.js App Router directory
 ├── components/            # React components
@@ -85,6 +85,8 @@ src/
 ├── types/                # TypeScript types
 └── utils/                # Utility functions
 ```
+
+[Rest of the README remains the same]
 
 ### Directory Descriptions
 
