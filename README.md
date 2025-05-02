@@ -73,17 +73,17 @@ The application will be available at `http://localhost:3000`
 ## Project Structure
 
 ```
-## src/
-## ├── app/                    # Next.js App Router directory
-## ├── components/            # React components
-## │   ├── chancellor/       # College-specific components
-## │   ├── shared/           # Shared components
-## │   └── ui/               # Base UI components
-## ├── contexts/             # React contexts
-## ├── hooks/                # Custom React hooks
-## ├── services/             # Service layer
-## ├── types/                # TypeScript types
-## └── utils/                # Utility functions
+src/
+├── app/                    # Next.js App Router directory
+├── components/            # React components
+│   ├── chancellor/       # College-specific components
+│   ├── shared/           # Shared components
+│   └── ui/               # Base UI components
+├── contexts/             # React contexts
+├── hooks/                # Custom React hooks
+├── services/             # Service layer
+├── types/                # TypeScript types
+└── utils/                # Utility functions
 ```
 
 ### Directory Descriptions
