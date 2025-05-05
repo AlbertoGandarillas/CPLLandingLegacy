@@ -61,8 +61,10 @@ export const PotentialSavingsTable = ({
         Units: item.Units,
         MilitaryCredits: item.MilitaryCredits,
         NonMilitaryCredits: item.NonMilitaryCredits,
+        ApprenticeshipCredits: item.ApprenticeshipCredits,
         MilitaryStudents: item.MilitaryStudents,
         NonMilitaryStudents: item.NonMilitaryStudents,
+        AprenticeStudents: item.AprenticeStudents,
       }));
   }, [data]);
 
@@ -182,6 +184,13 @@ export const PotentialSavingsTable = ({
                   className="data-[state=on]:bg-white data-[state=on]:text-black"
                 >
                   Working Adult
+                </ToggleGroupItem>
+                <ToggleGroupItem
+                  value="3"
+                  aria-label="Apprentice"
+                  className="data-[state=on]:bg-white data-[state=on]:text-black"
+                >
+                  Apprentice  
                 </ToggleGroupItem>
               </ToggleGroup>
             </div>
