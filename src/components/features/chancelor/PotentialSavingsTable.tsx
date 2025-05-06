@@ -213,7 +213,7 @@ export const PotentialSavingsTable = ({
             hideCPLImpactChart ? "xl:w-full 2xl:w-full" : "xl:w-1/2 2xl:w-3/4"
           }`}
         >
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 xl:grid-cols-3 xxl:grid-cols-3 mb-4">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-1 xl:grid-cols-3 xxl:grid-cols-3 mb-4">
             <div className="lg:col-span-1 md:col-span-1 flex justify-center items-center xl:justify-start">
               <ToggleGroup
                 type="single"
@@ -260,7 +260,7 @@ export const PotentialSavingsTable = ({
                 className="w-full"
               />
             </div>
-            <div className="lg:col-span-1 md:col-span-1 text-center lg:text-right">
+            <div className="lg:col-span-1 md:col-span-1 text-center xxl:text-right">
               <Button
                 size="sm"
                 variant="secondary"

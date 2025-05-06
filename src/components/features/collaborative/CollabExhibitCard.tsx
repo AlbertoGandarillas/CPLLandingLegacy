@@ -12,7 +12,9 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, HelpCircle } from "lucide-react";
+import ExhibitInfo from "../exhibit/ExhibitInfo";
+import { Dialog, DialogTrigger, DialogTitle, DialogHeader, DialogContent } from "@/components/ui/dialog";
 
 interface Articulation {
   id: number;
@@ -56,7 +58,22 @@ export function ExhibitCard({ exhibit }: ExhibitCardProps) {
     <Card>
       <CardHeader className="">
         <CardTitle className="text-lg flex items-start justify-between gap-2">
-          {exhibit.Title || "Untitled Exhibit"}
+          <div className="flex items-center gap-2">
+            <span>{exhibit.Title || "Untitled Exhibit"}</span>
+            <Dialog>
+              <DialogTrigger asChild>
+                <button aria-label="View exhibit details">
+                  <HelpCircle className="h-4 w-4 cursor-pointer" />
+                </button>
+              </DialogTrigger>
+              <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle></DialogTitle>
+                </DialogHeader>
+                <ExhibitInfo exhibitId={exhibit.id.toString()} />
+              </DialogContent>
+            </Dialog>
+          </div>
           <div className="flex gap-2">
             {exhibit.collaborativeTypes?.map((type) => (
               <Badge
@@ -74,7 +91,7 @@ export function ExhibitCard({ exhibit }: ExhibitCardProps) {
         <CardDescription>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <span>Originating College : </span> {exhibit.college || "ACE"}
+              {exhibit.college || "ACE"}
             </div>
             <div className="text-right">
               Version: {exhibit.VersionNumber || "N/A"}

@@ -79,7 +79,7 @@ export default function Footer({ actionItems }: FooterProps) {
               <address className="text-xs not-italic">
                 <p>Calvin Gloria, MAP Project Manager</p>
                 <p>Veterans Resource Center</p>
-                <p>2001 Third Street, Norco CA 92860</p>
+                <p>3801 Market St, Riverside, CA 92501</p>
                 <p>
                   Email:{" "}
                   <a href="mailto:Calvin.Gloria@norcocollege.edu" className="font-semibold" rel="noopener noreferrer">
