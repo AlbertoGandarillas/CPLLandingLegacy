@@ -1,0 +1,71 @@
+interface LoginResponse {
+  token: string;
+}
+
+interface ApplicationLoginRequest {
+  applicationIdentifier: string;
+  apiKey: string;
+}
+
+export class AuthService {
+  private static instance: AuthService;
+  private token: string | null = null;
+  private readonly baseUrl: string;
+
+  private constructor() {
+    this.baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://localhost:7037';
+  }
+
+  public static getInstance(): AuthService {
+    if (!AuthService.instance) {
+      AuthService.instance = new AuthService();
+    }
+    return AuthService.instance;
+  }
+
+  public async login(): Promise<string> {
+    try {
+      const response = await fetch(`${this.baseUrl}/api/security/Auth/applicationLogin`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          applicationIdentifier: 'CplLanding',
+          apiKey: 'Cw5w9P2C3n3cw6xC2Ca2'
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Authentication failed');
+      }
+
+      const data: LoginResponse = await response.json();
+      this.token = data.token;
+      return data.token;
+    } catch (error) {
+      console.error('Login error:', error);
+      throw error;
+    }
+  }
+
+  public getToken(): string | null {
+    return this.token;
+  }
+
+  public async fetchWithAuth(url: string, options: RequestInit = {}): Promise<Response> {
+    if (!this.token) {
+      await this.login();
+    }
+
+    const headers = {
+      ...options.headers,
+      'Authorization': `Bearer ${this.token}`,
+    };
+
+    return fetch(url, {
+      ...options,
+      headers,
+    });
+  }
+} 
