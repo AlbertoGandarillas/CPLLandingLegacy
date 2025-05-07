@@ -851,7 +851,6 @@ model ViewCPLCollaborativeExhibits {
   ModelOfLearning Int?
   CPLType Int?
   EligibleStudents Int?
-  EligibleCredits Float?
   ArticulatedCourses String?
   ArticulatedColleges String?
   CreditRecommendations String?
