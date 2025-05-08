@@ -38,6 +38,7 @@ interface Exhibit {
   college: string | null;
   VersionNumber: string | null;
   EligibleStudents: number | null;
+  EligibleCredits: number | null;
   creditRecommendations: CreditRecommendation[];
   collaborativeTypes: CollaborativeType[];
 }
@@ -96,7 +97,7 @@ export function ExhibitCard({ exhibit }: ExhibitCardProps) {
               Version: {exhibit.VersionNumber || "N/A"}
             </div>
           </div>
-          {(exhibit.EligibleStudents !== null && exhibit.EligibleStudents > 0) && (
+          {((exhibit.EligibleStudents !== null && exhibit.EligibleStudents > 0) || (exhibit.EligibleCredits !== null && exhibit.EligibleCredits > 0)) && (
             <div className="flex justify-between items-center gap-2">
                 <div>
               {exhibit.EligibleStudents !== null && exhibit.EligibleStudents > 0 && (
@@ -106,6 +107,11 @@ export function ExhibitCard({ exhibit }: ExhibitCardProps) {
               )}
                 </div>
                 <div>
+              {exhibit.EligibleCredits !== null && exhibit.EligibleCredits > 0 && (
+                  <span >
+                    Eligible Credits: {exhibit.EligibleCredits}
+                  </span>
+              )}
                 </div>
             </div>
           )}

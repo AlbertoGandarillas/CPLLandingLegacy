@@ -857,6 +857,7 @@ model ViewCPLCollaborativeExhibits {
   ArticulatedCollegeIDs String?
   TopCodes String?
   CIDNumbers String?
+  EligibleCredits Float?
   collaborativeTypes ViewCPLCollaborativeTypes[]
   creditRecommendations ViewCPLCollaborativeCRs[]
   @@id([id])
