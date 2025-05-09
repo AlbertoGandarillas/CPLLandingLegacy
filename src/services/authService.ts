@@ -31,8 +31,8 @@ export class AuthService {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          applicationIdentifier: 'CplLanding',
-          apiKey: 'Cw5w9P2C3n3cw6xC2Ca2'
+          applicationIdentifier: process.env.NEXT_PUBLIC_APPLICATION_IDENTIFIER || 'CplLanding',
+          apiKey: process.env.NEXT_PUBLIC_API_KEY || 'Cw5w9P2C3n3cw6xC2Ca2'
         }),
       });
 

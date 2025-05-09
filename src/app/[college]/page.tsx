@@ -188,10 +188,10 @@ export default function Home({ params }: any) {
               <Card>
                 <CardHeader className="bg-gray-100">
                   <CardTitle className="flex flex-col space-y-4">
-                    <h3 className="text-sm sm:text-md md:text-lg text-center">
+                    <span className="text-sm sm:text-md md:text-lg text-center">
                       Courses below are approved for credit based on prior
                       learning
-                    </h3>
+                    </span>
                     <div className="flex flex-col lg:flex-row gap-4">
                       <SearchBar
                         className="w-full lg:flex-1" 

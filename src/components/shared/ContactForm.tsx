@@ -15,12 +15,24 @@ import { Trash2 } from "lucide-react";
 import { FileAttachments } from "./FileAttachments";
 import { catalogYearApi } from "@/services/catalogYear";
 import { veteranApi } from "@/services/veterans";
+import { jstDocumentService } from '@/services/jstDocumentService';
 
 interface ContactFormProps {
   isOpen: boolean;
   onClose: () => void;
   CPLAssistantEmail: string;
   CollegeID?: string;
+}
+
+// Helper to convert base64 to Blob
+function base64ToBlob(base64: string, mime: string) {
+  const byteChars = atob(base64);
+  const byteNumbers = new Array(byteChars.length);
+  for (let i = 0; i < byteChars.length; i++) {
+    byteNumbers[i] = byteChars.charCodeAt(i);
+  }
+  const byteArray = new Uint8Array(byteNumbers);
+  return new Blob([byteArray], { type: mime });
 }
 
 export function ContactForm({
@@ -61,6 +73,62 @@ export function ContactForm({
     e.preventDefault();
     setIsSubmitting(true);
     try {
+      // Process files first to check for JST validation
+      const processedFiles = await Promise.all(
+        files.map(async (file) => {
+          if (file.type === 'application/pdf') {
+            try {
+              // Step 1: Check if it's a valid JST
+              console.log(`Checking if ${file.name} is a valid JST...`);
+              const checkResult = await jstDocumentService.checkValidJst(file);
+              
+              if (!checkResult.validPdfFormat || !checkResult.readablePDF) {
+                console.log(`${file.name} is not a valid JST:`, checkResult);
+                toast({
+                  title: "Notice",
+                  description: `The file "${file.name}" is not a valid JST document. It will be uploaded as a regular PDF.`,
+                  variant: "default",
+                });
+                return file;
+              }
+
+              // Step 2: If it's a valid JST, try to redact it
+              console.log(`${file.name} is a valid JST, attempting to redact...`);
+              const redactResult = await jstDocumentService.redactJstPii(file);
+              
+              if (!redactResult.redactable || redactResult.errorMessage) {
+                console.log(`Failed to redact ${file.name}:`, redactResult);
+                toast({
+                  title: "Notice",
+                  description: `Unable to redact "${file.name}". It will be uploaded as a regular PDF.`,
+                  variant: "default",
+                });
+                return file;
+              }
+
+              // If redaction was successful, create a new file with the redacted content
+              if (redactResult.redactedJST) {
+                console.log(`Successfully redacted ${file.name}`);
+                // Remove data: prefix if present
+                const base64Data = redactResult.redactedJST.replace(/^data:application\/pdf;base64,/, '');
+                const redactedBlob = base64ToBlob(base64Data, 'application/pdf');
+                return new File([redactedBlob], file.name, { type: 'application/pdf' });
+              }
+
+              return file;
+            } catch (error: any) {
+              console.error('JST processing error:', error);
+              toast({
+                title: "Notice",
+                description: `Unable to process "${file.name}" as a JST document. It will be uploaded as a regular PDF.`,
+                variant: "default",
+              });
+              return file;
+            }
+          }
+          return file;
+        })
+      );
 
       // Step 1: Submit CPL request
       let cplRequest;
@@ -86,7 +154,7 @@ export function ContactForm({
           throw new Error(`CPL request failed: ${response.statusText}`);
         }
         cplRequest = await response.json();
-      } catch (error) {
+      } catch (error: any) {
         throw new Error(
           "Unable to submit your CPL request. Please try again or contact support if the problem persists."
         );
@@ -99,7 +167,7 @@ export function ContactForm({
         if (!currentCatalogYear) {
           throw new Error("No active catalog year found");
         }
-      } catch (error) {
+      } catch (error: any) {
         throw new Error(
           "System configuration error: Unable to determine current catalog year. Please contact support."
         );
@@ -119,7 +187,6 @@ export function ContactForm({
 
         if (exists && existingVeteran) {
           // Make sure we have a valid veteran ID and required flags are set
-
           if (!existingVeteran.id) {
             console.error("Invalid veteran record:", existingVeteran);
             throw new Error(
@@ -128,12 +195,12 @@ export function ContactForm({
           }
           // Only upload documents if veteran has PotentialStudent and CPLLandingPage flags set
           if (existingVeteran.PotentialStudent && existingVeteran.CPLLandingPage) {
-            if (files.length > 0) {
+            if (processedFiles.length > 0) {
               try {
                 await veteranApi.uploadDocuments(
                   existingVeteran.id,
                   await Promise.all(
-                    files.map(async (file) => ({
+                    processedFiles.map(async (file) => ({
                       VeteranID: existingVeteran.id,
                       Filename: file.name,
                       BinaryData: await convertToBase64(file),
@@ -144,9 +211,9 @@ export function ContactForm({
                     }))
                   )
                 );
-              } catch (error) {
+              } catch (error: any) {
                 console.error("Failed to upload documents:", error);
-                throw new Error("Failed to upload documents. Please try again.");
+                throw new Error(error.message || "Failed to upload documents. Please try again.");
               }
             }
           }
@@ -175,7 +242,7 @@ export function ContactForm({
               CPLSearchUpload: false,
               CPLLandingPage: true,
             },
-            files
+            processedFiles
           );
         }
 
@@ -183,16 +250,15 @@ export function ContactForm({
         if (!veteran) {
           throw new Error("Failed to create or retrieve veteran record");
         }
-      } catch (error) {
+      } catch (error: any) {
         console.error("Veteran processing error:", error);
         throw new Error(
           "Unable to process veteran information. Please try again or contact support."
         );
       }
-      
 
       const fileData = await Promise.all(
-        files.map(async (file) => {
+        processedFiles.map(async (file) => {
           const base64 = await convertToBase64(file);
           return { name: file.name, type: file.type, data: base64 };
         })
@@ -226,11 +292,11 @@ export function ContactForm({
       });
 
       onClose();
-    } catch (error) {
-      console.error("Error sending email:", error);
+    } catch (error: any) {
+      console.error("Error in form submission:", error);
       toast({
         title: "Error",
-        description: "Failed to send your inquiry. Please try again.",
+        description: error.message || "Failed to process your request. Please try again.",
         variant: "destructive",
       });
     } finally {

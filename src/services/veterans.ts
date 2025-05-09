@@ -1,3 +1,5 @@
+import { jstDocumentService } from './jstDocumentService';
+
 export interface VeteranData {
   FirstName: string;
   LastName: string;
@@ -56,6 +58,38 @@ export const veteranApi = {
 
     const results = await Promise.all(
       documents.map(async (doc) => {
+        // Check if the document is a PDF
+        if (doc.Filename.toLowerCase().endsWith('.pdf')) {
+          try {
+            // Convert base64 back to File for processing
+            const file = await base64ToFile(doc.BinaryData as string, doc.Filename);
+            
+            // First check if it's a valid JST
+            const checkResult = await jstDocumentService.checkValidJst(file);
+            
+            if (checkResult.validPdfFormat && checkResult.readablePDF) {
+              // If it's a valid JST, try to redact it
+              const redactResult = await jstDocumentService.redactJstPii(file);
+              
+              if (redactResult.redactable && redactResult.redactedJST) {
+                // If redaction was successful, use the redacted version
+                doc.BinaryData = redactResult.redactedJST;
+                console.log(`Successfully redacted and using redacted version of ${doc.Filename}`);
+              } else {
+                // If redaction failed, keep the original file
+                console.log(`File ${doc.Filename} is not redactable. Using original file.`);
+              }
+            } else {
+              // If it's not a valid JST, keep the original file
+              console.log(`File ${doc.Filename} is not a valid JST. Using original file.`);
+            }
+          } catch (error: any) {
+            console.error('JST processing error:', error);
+            // If there's an error processing the JST, keep the original file
+            console.log(`Error processing JST for ${doc.Filename}. Using original file.`);
+          }
+        }
+
         const response = await fetch(`/api/veterans/${veteranId}/documents`, {
           method: "POST",
           headers: {
@@ -143,4 +177,11 @@ const convertToBase64 = (file: File): Promise<string> => {
     reader.onload = () => resolve(reader.result as string);
     reader.onerror = (error) => reject(error);
   });
+};
+
+// Helper function to convert base64 to File
+const base64ToFile = async (base64: string, filename: string): Promise<File> => {
+  const res = await fetch(base64);
+  const blob = await res.blob();
+  return new File([blob], filename, { type: 'application/pdf' });
 };
