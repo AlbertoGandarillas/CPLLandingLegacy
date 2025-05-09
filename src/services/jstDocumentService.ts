@@ -29,15 +29,15 @@ export const jstDocumentService = {
   async checkValidJst(file: File): Promise<CheckJstResult> {
     console.log('Checking JST validity for file:', file.name);
     const authService = AuthService.getInstance();
-    const formData = new FormData();
-    formData.append('file', file);
-
     try {
       const response = await authService.fetchWithAuth(
         `${process.env.NEXT_PUBLIC_API_URL}/api/documents/Documents/checkValidJst`,
         {
           method: 'POST',
-          body: formData,
+          body: file,
+          headers: {
+            'Content-Type': 'application/pdf',
+          },
         }
       );
 
@@ -64,15 +64,15 @@ export const jstDocumentService = {
   async redactJstPii(file: File): Promise<RedactJstResult> {
     console.log('Redacting PII from JST file:', file.name);
     const authService = AuthService.getInstance();
-    const formData = new FormData();
-    formData.append('file', file);
-
     try {
       const response = await authService.fetchWithAuth(
         `${process.env.NEXT_PUBLIC_API_URL}/api/documents/Documents/redactJstPii`,
         {
           method: 'POST',
-          body: formData,
+          body: file,
+          headers: {
+            'Content-Type': 'application/pdf',
+          },
         }
       );
 

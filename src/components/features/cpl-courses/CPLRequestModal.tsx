@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/tooltip";
 import { veteranApi } from "@/services/veterans";
 import { catalogYearApi } from "@/services/catalogYear";
+import { jstDocumentService } from "@/services/jstDocumentService";
 
 interface CPLRequestModalProps {
   isOpen: boolean;
@@ -125,6 +126,18 @@ export default function CPLRequestModal({
       reader.onerror = (error) => reject(error);
     });
   };
+
+  // Helper to convert base64 to Blob
+  function base64ToBlob(base64: string, mime: string) {
+    const byteChars = atob(base64);
+    const byteNumbers = new Array(byteChars.length);
+    for (let i = 0; i < byteChars.length; i++) {
+      byteNumbers[i] = byteChars.charCodeAt(i);
+    }
+    const byteArray = new Uint8Array(byteNumbers);
+    return new Blob([byteArray], { type: mime });
+  }
+
   const handleCPLRequestSubmit = async (
     firstName: string,
     lastName: string,
@@ -251,7 +264,65 @@ export default function CPLRequestModal({
 
       // Step 3: Check if veteran exists and create record if needed
       let veteran;
+      let processedFiles: File[] = [];
       try {
+        // Process files for JST validation/redaction
+        processedFiles = await Promise.all(
+          files.map(async (file) => {
+            if (file.type === 'application/pdf') {
+              try {
+                // Step 1: Check if it's a valid JST
+                console.log(`Checking if ${file.name} is a valid JST...`);
+                const checkResult = await jstDocumentService.checkValidJst(file);
+
+                if (!checkResult.validPdfFormat || !checkResult.readablePDF) {
+                  console.log(`${file.name} is not a valid JST:`, checkResult);
+                  toast({
+                    title: "Notice",
+                    description: `The file "${file.name}" is not a valid JST document. It will be uploaded as a regular PDF.`,
+                    variant: "default",
+                  });
+                  return file;
+                }
+
+                // Step 2: If it's a valid JST, try to redact it
+                console.log(`${file.name} is a valid JST, attempting to redact...`);
+                const redactResult = await jstDocumentService.redactJstPii(file);
+
+                if (!redactResult.redactable || redactResult.errorMessage) {
+                  console.log(`Failed to redact ${file.name}:`, redactResult);
+                  toast({
+                    title: "Notice",
+                    description: `Unable to redact "${file.name}". It will be uploaded as a regular PDF.`,
+                    variant: "default",
+                  });
+                  return file;
+                }
+
+                // If redaction was successful, create a new file with the redacted content
+                if (redactResult.redactedJST) {
+                  console.log(`Successfully redacted ${file.name}`);
+                  // Remove data: prefix if present
+                  const base64Data = redactResult.redactedJST.replace(/^data:application\/pdf;base64,/, '');
+                  const redactedBlob = base64ToBlob(base64Data, 'application/pdf');
+                  return new File([redactedBlob], file.name, { type: 'application/pdf' });
+                }
+
+                return file;
+              } catch (error: any) {
+                console.error('JST processing error:', error);
+                toast({
+                  title: "Notice",
+                  description: `Unable to process "${file.name}" as a JST document. It will be uploaded as a regular PDF.`,
+                  variant: "default",
+                });
+                return file;
+              }
+            }
+            return file;
+          })
+        );
+
         // Check if veteran already exists
         const { exists, veteran: existingVeteran } =
           await veteranApi.checkExisting({
@@ -263,7 +334,6 @@ export default function CPLRequestModal({
 
         if (exists && existingVeteran) {
           // Make sure we have a valid veteran ID and required flags are set
-
           if (!existingVeteran.id) {
             console.error("Invalid veteran record:", existingVeteran);
             throw new Error(
@@ -271,27 +341,25 @@ export default function CPLRequestModal({
             );
           }
           // Only upload documents if veteran has PotentialStudent and CPLLandingPage flags set
-          if (existingVeteran.PotentialStudent && existingVeteran.CPLLandingPage) {
-            if (files.length > 0) {
-              try {
-                await veteranApi.uploadDocuments(
-                  existingVeteran.id,
-                  await Promise.all(
-                    files.map(async (file) => ({
-                      VeteranID: existingVeteran.id,
-                      Filename: file.name,
-                      BinaryData: await convertToBase64(file),
-                      FileDescription: file.name,
-                      DocumentTypeID: 10,
-                      user_id: 1,
-                      Field: "student_joint_services",
-                    }))
-                  )
-                );
-              } catch (error) {
-                console.error("Failed to upload documents:", error);
-                throw new Error("Failed to upload documents. Please try again.");
-              }
+          if (processedFiles.length > 0) {
+            try {
+              await veteranApi.uploadDocuments(
+                existingVeteran.id,
+                await Promise.all(
+                  processedFiles.map(async (file) => ({
+                    VeteranID: existingVeteran.id,
+                    Filename: file.name,
+                    BinaryData: await convertToBase64(file),
+                    FileDescription: file.name,
+                    DocumentTypeID: 10,
+                    user_id: 1,
+                    Field: "student_joint_services",
+                  }))
+                )
+              );
+            } catch (error) {
+              console.error("Failed to upload documents:", error);
+              throw new Error("Failed to upload documents. Please try again.");
             }
           }
 
@@ -345,7 +413,7 @@ export default function CPLRequestModal({
               CPLSearchUpload: false,
               CPLLandingPage: true,
             },
-            files
+            processedFiles
           );
         }
 
@@ -366,7 +434,7 @@ export default function CPLRequestModal({
           firstName,
           lastName,
           email,
-          files,
+          processedFiles,
           cccApplyId
         );
       } catch (error) {
