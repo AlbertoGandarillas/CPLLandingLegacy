@@ -23,7 +23,7 @@ export default function RootLayout({
             <Toaster />
         </TooltipProvider>
         </RootProviders>
-      </body>       
+      </body>      
     </html>
   );
 }
