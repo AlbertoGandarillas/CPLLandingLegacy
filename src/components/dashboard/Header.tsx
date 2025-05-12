@@ -1,14 +1,14 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { Menu } from "lucide-react";
+import { Menu, Upload, LogIn } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { ModeToggle } from "../shared/ToggleMode";
 
 interface ActionItem {
   name: string;
-  icon: React.ElementType;
+  iconName: string;
   href: string;
   primary: boolean;
   customColor?: string;
@@ -17,6 +17,11 @@ interface ActionItem {
 interface HeaderProps {
   actionItems: ActionItem[];
 }
+
+const iconMap = {
+  upload: Upload,
+  logIn: LogIn,
+};
 
 export function Header({ actionItems }: HeaderProps) {
   return (
@@ -36,19 +41,20 @@ export function Header({ actionItems }: HeaderProps) {
           </SheetTrigger>
           <SheetContent side="left" className="w-[300px] sm:w-[400px]">
             <nav className="flex flex-col space-y-4 mt-8">
-              {actionItems.map((item) => (
-                <Link key={item.name} href={item.href} target="_blank" passHref>
-                  <Button
-                    className="w-full justify-start"
-                    variant={item.primary ? "default" : "secondary"}
-                  >
-                    {React.createElement(item.icon, {
-                      className: "w-4 h-4 mr-2",
-                    })}
-                    {item.name}
-                  </Button>
-                </Link>
-              ))}
+              {actionItems.map((item) => {
+                const Icon = iconMap[item.iconName as keyof typeof iconMap];
+                return (
+                  <Link key={item.name} href={item.href} target="_blank" passHref>
+                    <Button
+                      className="w-full justify-start"
+                      variant={item.primary ? "default" : "secondary"}
+                    >
+                      {Icon && <Icon className="w-4 h-4 mr-2" />}
+                      {item.name}
+                    </Button>
+                  </Link>
+                );
+              })}
             </nav>
           </SheetContent>
         </Sheet>
@@ -62,23 +68,27 @@ export function Header({ actionItems }: HeaderProps) {
       </div>
       <div className="flex items-center space-x-4">
         <nav className="hidden md:flex items-center space-x-4">
-          {actionItems.map((item) => (
-            <Link key={item.name} href={item.href} passHref>
-              <Button 
-                variant={item.customColor ? undefined : (item.primary ? "default" : "secondary")}
-                className={`text-white ${item.customColor ? `bg-[${item.customColor}] hover:bg-[${item.customColor}/90]` : undefined}`}
-              >
-                {React.createElement(item.icon, { className: "w-4 h-4 mr-2" })}
-                {item.name}
-              </Button>
-            </Link>
-          ))}
+          {actionItems.map((item) => {
+            const Icon = iconMap[item.iconName as keyof typeof iconMap];
+            return (
+              <Link key={item.name} href={item.href} passHref>
+                <Button 
+                  variant={item.customColor ? undefined : (item.primary ? "default" : "secondary")}
+                  className={`text-white ${item.customColor ? `bg-[${item.customColor}] hover:bg-[${item.customColor}/90]` : undefined}`}
+                >
+                  {Icon && <Icon className="w-4 h-4 mr-2" />}
+                  {item.name}
+                </Button>
+              </Link>
+            );
+          })}
         </nav>
         <ModeToggle />
       </div>
     </header>
   );
 }
+
 export function MAPLogo() {
   return (
     <Image
