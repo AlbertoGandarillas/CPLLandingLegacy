@@ -486,7 +486,11 @@ export default function Home() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4">
                 {isLoadingExhibits && !isFetchingNextPage ? (
                   <div className="col-span-full flex justify-center p-4">
-                    <Loader2 className="h-8 w-8 animate-spin" />
+                    <SkeletonWrapper
+                          isLoading={true}
+                          fullWidth={true}
+                          variant="loading"
+                        />
                   </div>
                 ) : exhibitsResponse?.pages[0]?.data.length === 0 ? (
                   <div className="col-span-full flex justify-center p-4">
@@ -513,6 +517,11 @@ export default function Home() {
                         <div className="text-gray-500">Scroll to load more</div>
                       ) : (
                         <div className="text-gray-500">
+                          <SkeletonWrapper
+                          isLoading={true}
+                          fullWidth={true}
+                          variant="loading"
+                        />
                         </div>
                       )}
                     </div>

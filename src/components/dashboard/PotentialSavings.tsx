@@ -54,6 +54,12 @@ export const PotentialSavings = ({ cplType, className }: PotentialSavingsProps) 
                     Working Adult
                   </Label>
                 </div>
+                <div className="flex items-center">
+                  <RadioGroupItem value="compact" id="r4" />
+                  <Label htmlFor="r4" className="ml-2">
+                    Apprentice
+                  </Label>
+                </div>                
               </RadioGroup>
             </div>
             <div className="rounded-md border">

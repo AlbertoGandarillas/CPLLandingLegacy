@@ -61,8 +61,10 @@ export const PotentialSavingsTable = ({
         Units: item.Units,
         MilitaryCredits: item.MilitaryCredits,
         NonMilitaryCredits: item.NonMilitaryCredits,
+        ApprenticeshipCredits: item.ApprenticeshipCredits,
         MilitaryStudents: item.MilitaryStudents,
         NonMilitaryStudents: item.NonMilitaryStudents,
+        AprenticeStudents: item.AprenticeStudents,
       }));
   }, [data]);
 
@@ -86,25 +88,83 @@ export const PotentialSavingsTable = ({
   }, [data]);
 
   const exportToExcel = (data: any[], fileName: string) => {
-    const formattedData = data.map((row) => ({
-      College: row.College,
-      "Savings & PoF": formatCurrency(row.Savings),
-      "20-Year Impact": formatCurrency(row.YearImpact),
-      Combined: formatCurrency(row.Combined),
-      Students: Math.round(row.Students).toLocaleString(),
-      "Eligible CPL *": Math.round(row.Units).toLocaleString(),
-      Avg: Number(row.AverageUnits).toFixed(1),
-    }));
+    let formattedData = data.map((row) => {
+      const baseColumns = {
+        College: row.College,
+        "Savings & PoF": formatCurrency(row.Savings),
+        "20-Year Impact": formatCurrency(row.YearImpact), 
+        Combined: formatCurrency(row.Combined),
+        Students: Math.round(row.Students).toLocaleString(),
+        "Eligible CPL *": Math.round(row.Units).toLocaleString(),
+        Avg: Number(row.AverageUnits).toFixed(1),
+      };
+
+      if (selectedType === "0") {
+        return {
+          ...baseColumns,
+          "Military Credits": Math.round(row.MilitaryCredits).toLocaleString(),
+          "Non-Military Credits": Math.round(row.NonMilitaryCredits).toLocaleString(),
+          "Apprenticeship Credits": Math.round(row.ApprenticeshipCredits).toLocaleString(),
+          "Military Students": Math.round(row.MilitaryStudents).toLocaleString(),
+          "Non-Military Students": Math.round(row.NonMilitaryStudents).toLocaleString(),
+          "Apprentice Students": Math.round(row.AprenticeStudents).toLocaleString(),
+        };
+      } else if (selectedType === "1") {
+        return {
+          ...baseColumns,
+          "Military Credits": Math.round(row.MilitaryCredits).toLocaleString(),
+          "Military Students": Math.round(row.MilitaryStudents).toLocaleString(),
+        };
+      } else if (selectedType === "2") {
+        return {
+          ...baseColumns,
+          "Non-Military Credits": Math.round(row.NonMilitaryCredits).toLocaleString(),
+          "Non-Military Students": Math.round(row.NonMilitaryStudents).toLocaleString(),
+        };
+      } else if (selectedType === "3") {
+        return {
+          ...baseColumns,
+          "Apprentice Credits": Math.round(row.ApprenticeshipCredits).toLocaleString(),
+          "Apprentice Students": Math.round(row.AprenticeStudents).toLocaleString(),
+        };
+      } else {
+        return baseColumns;
+      }
+    });
+
     const worksheet = XLSX.utils.json_to_sheet(formattedData);
-    const colWidths = [
-      { wch: 30 },
-      { wch: 15 },
-      { wch: 15 },
-      { wch: 15 },
-      { wch: 12 },
-      { wch: 15 },
-      { wch: 8 },
+    
+    // Adjust column widths based on visible columns
+    let colWidths = [
+      { wch: 30 }, // College
+      { wch: 15 }, // Savings & PoF
+      { wch: 15 }, // 20-Year Impact
+      { wch: 15 }, // Combined
+      { wch: 12 }, // Students
+      { wch: 15 }, // Eligible CPL
+      { wch: 8 },  // Avg
     ];
+
+    if (selectedType === "0") {
+      colWidths = [...colWidths,
+        { wch: 15 }, // Military Credits
+        { wch: 15 }, // Non-Military Credits
+        { wch: 15 }, // Apprenticeship Credits
+        { wch: 15 }, // Military Students
+        { wch: 15 }, // Non-Military Students
+        { wch: 15 }, // Apprentice Students
+      ];
+    } else if (selectedType === "1") {
+      colWidths = [...colWidths,
+        { wch: 15 }, // Military Credits
+        { wch: 15 }, // Military Students
+      ];
+    } else if (selectedType === "2") {
+      colWidths = [...colWidths,
+        { wch: 15 }, // Non-Military Credits
+        { wch: 15 }, // Non-Military Students
+      ];
+    }
 
     worksheet["!cols"] = colWidths;
 
@@ -153,13 +213,13 @@ export const PotentialSavingsTable = ({
             hideCPLImpactChart ? "xl:w-full 2xl:w-full" : "xl:w-1/2 2xl:w-3/4"
           }`}
         >
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 xl:grid-cols-3 xxl:grid-cols-3 mb-4">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-1 xl:grid-cols-3 xxl:grid-cols-3 mb-4">
             <div className="lg:col-span-1 md:col-span-1 flex justify-center items-center xl:justify-start">
               <ToggleGroup
                 type="single"
                 value={selectedType}
                 onValueChange={handleTypeChange}
-                className="p-1 rounded-lg w-64 bg-muted"
+                className="p-1 rounded-lg w-96 bg-muted"
                 aria-label="Filter type"
               >
                 <ToggleGroupItem
@@ -183,6 +243,13 @@ export const PotentialSavingsTable = ({
                 >
                   Working Adult
                 </ToggleGroupItem>
+                <ToggleGroupItem
+                  value="3"
+                  aria-label="Apprentice"
+                  className="data-[state=on]:bg-white data-[state=on]:text-black"
+                >
+                  Apprentice  
+                </ToggleGroupItem>
               </ToggleGroup>
             </div>
             <div className="lg:col-span-1 md:col-span-1 text-center">
@@ -193,7 +260,7 @@ export const PotentialSavingsTable = ({
                 className="w-full"
               />
             </div>
-            <div className="lg:col-span-1 md:col-span-1 text-center lg:text-right">
+            <div className="lg:col-span-1 md:col-span-1 text-center xxl:text-right">
               <Button
                 size="sm"
                 variant="secondary"

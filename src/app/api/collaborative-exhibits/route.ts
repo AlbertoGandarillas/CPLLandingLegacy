@@ -112,7 +112,7 @@ export async function GET(request: NextRequest) {
         const results = await db.viewExportArticulatedExhibits.findMany({
           where: {
             ...(ccc === "1" ? {
-              CollaborativeID: 1
+              CollaborativeType: { contains: "CCC" }
             } : {}),
             ...(modelOfLearning ? {
               ModelOfLearning: parseInt(modelOfLearning)
