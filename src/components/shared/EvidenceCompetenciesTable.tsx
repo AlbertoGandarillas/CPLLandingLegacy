@@ -9,7 +9,7 @@ interface EvidenceCompetenciesTableProps {
 
 const columns = [
   { key: "evidenceDescription", label: "Description" },
-  { key: "Notes", label: "Notes" },
+  { key: "Notes", label: "Public Notes" },
   { key: "ActiveCurrent", label: "Active" },
 ];
 

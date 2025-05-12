@@ -24,6 +24,7 @@ export default function RootLayout({
         </TooltipProvider>
         </RootProviders>
       </body>     
+      </body>      
     </html>
   );
 }
