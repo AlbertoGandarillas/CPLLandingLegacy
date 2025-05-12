@@ -12,8 +12,12 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY as string, {
       api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com',
-      person_profiles: 'identified_only', // or 'always' to create profiles for anonymous users as well
-      capture_pageview: false // Disable automatic pageview capture, as we capture manually
+      capture_pageview: true, // Enable automatic pageview capture
+      capture_pageleave: true,
+      autocapture: true,
+      loaded: (posthog) => {
+        if (process.env.NODE_ENV === 'development') posthog.debug()
+      }
     })
   }, [])
 
@@ -38,14 +42,14 @@ function PostHogPageView() {
         url = url + "?" + searchParams.toString();
       }
 
-      posthog.capture('$pageview', { '$current_url': url })
-    }
-
-    // Cleanup function to track page leave
-    return () => {
-      if (posthog) {
-        posthog.capture('$pageleave')
-      }
+      // Capture pageview with additional properties
+      posthog.capture('$pageview', {
+        $current_url: url,
+        $pathname: pathname,
+        $search: searchParams.toString(),
+        $host: window.location.host,
+        $referrer: document.referrer
+      })
     }
   }, [pathname, searchParams, posthog])
 
