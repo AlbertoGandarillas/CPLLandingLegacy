@@ -194,26 +194,36 @@ export async function GET(request: NextRequest) {
     const exhibits = await db.viewCPLCollaborativeExhibits.findMany({
       where: {
         ...exhibitsWhere,
-        ...(status !== "all" && status ? {
-          creditRecommendations: {
-            some: {
-              articulations: {
-                some: {
-                  Status: status === "In Progress" ? 
-                    { in: ["In Progress", "Not Articulated"] } : 
-                    status
+        ...(status !== "all" && status ? 
+          status === "NotArticulated" ? {
+            creditRecommendations: {
+              none: {
+                articulations: {
+                  some: {}
                 }
               }
             }
-          }
-        } : {})
+          } : {
+            creditRecommendations: {
+              some: {
+                articulations: {
+                  some: {
+                    Status: status === "In Progress" ? 
+                      { in: ["In Progress", "Not Articulated"] } : 
+                      status
+                  }
+                }
+              }
+            }
+          } 
+        : {})
       },
       include: {
         collaborativeTypes: true,
         creditRecommendations: {
           include: {
             articulations: status !== "all" && status ? {
-              where: {
+              where: status === "NotArticulated" ? {} : {
                 Status: status === "In Progress" ? 
                   { in: ["In Progress", "Not Articulated"] } : 
                   status

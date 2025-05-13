@@ -29,7 +29,7 @@ interface CollaborativeExhibit {
 
 interface FetchExhibitsParams {
   ccc?: "0" | "1";
-  status?: "Not Articulated" | "Articulated" | "Inprogress";
+  status?: "NotArticulated" | "Articulated" | "Inprogress";
   searchTerm?: string;
   collegeID?: number;
   modelOfLearning?: number;
