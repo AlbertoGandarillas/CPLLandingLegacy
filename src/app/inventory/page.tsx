@@ -83,9 +83,9 @@ export default function InventoryPage() {
   const [selectedCatalogYear, setSelectedCatalogYear] = useState<string | null>(
     null
   );
-  const [isCCCChecked, setIsCCCChecked] = useState(false);
+  const [isCCCChecked, setIsCCCChecked] = useState(false);      
   const [selectedStatus, setSelectedStatus] = useState<
-    "Not Articulated" | "Articulated" | "Inprogress" | null
+    "NotArticulated" | "Articulated" | "Inprogress" | null
   >("Articulated");
   const [viewMode, setViewMode] = useState("grid");
   const { ref, inView } = useInView();
@@ -287,7 +287,7 @@ export default function InventoryPage() {
       setSelectedStatus(null);
     } else {
       setSelectedStatus(
-        value as "Not Articulated" | "Articulated" | "Inprogress"
+        value as "NotArticulated" | "Articulated" | "Inprogress"
       );
     }
   };
@@ -607,7 +607,8 @@ export default function InventoryPage() {
                       <SelectContent>
                         <SelectItem value="all">All Statuses</SelectItem>
                         <SelectItem value="Articulated">Articulated</SelectItem>
-                        <SelectItem value="In Progress">In Progress and/or Not Articulated</SelectItem>
+                        <SelectItem value="In Progress">In Progress</SelectItem>
+                        <SelectItem value="NotArticulated">Not Articulated</SelectItem>
                       </SelectContent>
                     </Select>
                   </>
