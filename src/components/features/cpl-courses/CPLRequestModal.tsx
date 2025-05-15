@@ -27,6 +27,7 @@ import {
 import { veteranApi } from "@/services/veterans";
 import { catalogYearApi } from "@/services/catalogYear";
 import { jstDocumentService } from "@/services/jstDocumentService";
+import { useCheckJst } from '@/hooks/useCheckJst';
 
 interface CPLRequestModalProps {
   isOpen: boolean;
@@ -58,6 +59,8 @@ export default function CPLRequestModal({
     Record<string, string[]>
   >({});
   const [unlistedQualifications, setUnlistedQualifications] = useState("");
+  const checkJst = useCheckJst();
+
   const resetForm = () => {
     setFirstName("");
     setLastName("");
@@ -264,64 +267,73 @@ export default function CPLRequestModal({
 
       // Step 3: Check if veteran exists and create record if needed
       let veteran;
-      let processedFiles: File[] = [];
+      let processedFiles: (File | null)[] = [];
       try {
         // Process files for JST validation/redaction
-        processedFiles = await Promise.all(
+        const processedFilesResult = await Promise.all(
           files.map(async (file) => {
             if (file.type === 'application/pdf') {
               try {
-                // Step 1: Check if it's a valid JST
-                console.log(`Checking if ${file.name} is a valid JST...`);
-                const checkResult = await jstDocumentService.checkValidJst(file);
+                // First check if it's a JST using the new endpoint
+                const checkJstResult = await checkJst.mutateAsync(file);
+                
+                if (checkJstResult.isJST) {
+                  // If it's a JST, proceed with the existing JST validation and redaction
+                  console.log(`Checking if ${file.name} is a valid JST...`);
+                  const checkResult = await jstDocumentService.checkValidJst(file);
+                  
+                  if (!checkResult.validPdfFormat || !checkResult.readablePDF) {
+                    console.log(`${file.name} is not a valid JST:`, checkResult);
+                    toast({
+                      title: "Notice",
+                      description: `The file "${file.name}" is not a valid JST document. It will not be included in your submission.`,
+                      variant: "default",
+                    });
+                    return null; // Return null to exclude the file
+                  }
 
-                if (!checkResult.validPdfFormat || !checkResult.readablePDF) {
-                  console.log(`${file.name} is not a valid JST:`, checkResult);
-                  toast({
-                    title: "Notice",
-                    description: `The file "${file.name}" is not a valid JST document. It will be uploaded as a regular PDF.`,
-                    variant: "default",
-                  });
+                  // If it's a valid JST, try to redact it
+                  console.log(`${file.name} is a valid JST, attempting to redact...`);
+                  const redactResult = await jstDocumentService.redactJstPii(file);
+                  
+                  if (!redactResult.redactable || redactResult.errorMessage) {
+                    console.log(`Failed to redact ${file.name}:`, redactResult);
+                    toast({
+                      title: "Notice",
+                      description: `Unable to redact "${file.name}". It will not be included in your submission.`,
+                      variant: "default",
+                    });
+                    return null; // Return null to exclude the file
+                  }
+
+                  // If redaction was successful, create a new file with the redacted content
+                  if (redactResult.redactedJST) {
+                    console.log(`Successfully redacted ${file.name}`);
+                    const base64Data = redactResult.redactedJST.replace(/^data:application\/pdf;base64,/, '');
+                    const redactedBlob = base64ToBlob(base64Data, 'application/pdf');
+                    return new File([redactedBlob], file.name, { type: 'application/pdf' });
+                  }
+                } else {
+                  // If it's not a JST, include it as a regular PDF
+                  console.log(`${file.name} is not a JST document. Including as regular PDF.`);
                   return file;
                 }
-
-                // Step 2: If it's a valid JST, try to redact it
-                console.log(`${file.name} is a valid JST, attempting to redact...`);
-                const redactResult = await jstDocumentService.redactJstPii(file);
-
-                if (!redactResult.redactable || redactResult.errorMessage) {
-                  console.log(`Failed to redact ${file.name}:`, redactResult);
-                  toast({
-                    title: "Notice",
-                    description: `Unable to redact "${file.name}". It will be uploaded as a regular PDF.`,
-                    variant: "default",
-                  });
-                  return file;
-                }
-
-                // If redaction was successful, create a new file with the redacted content
-                if (redactResult.redactedJST) {
-                  console.log(`Successfully redacted ${file.name}`);
-                  // Remove data: prefix if present
-                  const base64Data = redactResult.redactedJST.replace(/^data:application\/pdf;base64,/, '');
-                  const redactedBlob = base64ToBlob(base64Data, 'application/pdf');
-                  return new File([redactedBlob], file.name, { type: 'application/pdf' });
-                }
-
-                return file;
               } catch (error: any) {
-                console.error('JST processing error:', error);
+                console.error('File processing error:', error);
                 toast({
                   title: "Notice",
-                  description: `Unable to process "${file.name}" as a JST document. It will be uploaded as a regular PDF.`,
+                  description: `Unable to process "${file.name}". It will not be included in your submission.`,
                   variant: "default",
                 });
-                return file;
+                return null; // Return null to exclude the file
               }
             }
             return file;
           })
         );
+
+        // Filter out null values (excluded files)
+        const validFiles = processedFilesResult.filter((file): file is File => file !== null);
 
         // Check if veteran already exists
         const { exists, veteran: existingVeteran } =
@@ -341,12 +353,12 @@ export default function CPLRequestModal({
             );
           }
           // Only upload documents if veteran has PotentialStudent and CPLLandingPage flags set
-          if (processedFiles.length > 0) {
+          if (validFiles.length > 0) {
             try {
               await veteranApi.uploadDocuments(
                 existingVeteran.id,
                 await Promise.all(
-                  processedFiles.map(async (file) => ({
+                  validFiles.map(async (file) => ({
                     VeteranID: existingVeteran.id,
                     Filename: file.name,
                     BinaryData: await convertToBase64(file),
@@ -363,7 +375,7 @@ export default function CPLRequestModal({
             }
           }
 
-          veteran = existingVeteran; // Store the veteran for later use
+          veteran = existingVeteran;
         } else {
           // Create new veteran record with standard notes format
           const currentDate = new Date().toLocaleDateString("en-US", {
@@ -413,7 +425,7 @@ export default function CPLRequestModal({
               CPLSearchUpload: false,
               CPLLandingPage: true,
             },
-            processedFiles
+            validFiles
           );
         }
 
@@ -421,43 +433,55 @@ export default function CPLRequestModal({
         if (!veteran) {
           throw new Error("Failed to create or retrieve veteran record");
         }
-      } catch (error) {
-        console.error("Veteran processing error:", error);
-        throw new Error(
-          "Unable to process veteran information. Please try again or contact support."
-        );
-      }
 
-      // Step 4: Send email notification
-      try {
-        await handleCPLRequestSubmit(
-          firstName,
-          lastName,
-          email,
-          processedFiles,
-          cccApplyId
-        );
-      } catch (error) {
-        console.error("Email notification error:", error);
+        // Step 4: Send email notification
+        try {
+          await handleCPLRequestSubmit(
+            firstName,
+            lastName,
+            email,
+            validFiles,
+            cccApplyId
+          );
+        } catch (error) {
+          console.error("Email notification error:", error);
+          toast({
+            title: "Request Submitted",
+            description:
+              "Your request was processed successfully, but we couldn't send the confirmation email.",
+            variant: "warning",
+          });
+          onClose();
+          return;
+        }
+
+        // Success path
         toast({
-          title: "Request Submitted",
+          title: "Request Submitted Successfully",
           description:
-            "Your request was processed successfully, but we couldn't send the confirmation email.",
-          variant: "warning",
+            "Your CPL information request has been submitted and confirmed.",
+          variant: "success",
         });
+        resetForm();
         onClose();
-        return;
-      }
+      } catch (error) {
+        console.error("Error in handleCPLRequestDBSubmit:", error);
 
-      // Success path
-      toast({
-        title: "Request Submitted Successfully",
-        description:
-          "Your CPL information request has been submitted and confirmed.",
-        variant: "success",
-      });
-      resetForm();
-      onClose();
+        // Determine the error message to show to the user
+        let errorMessage = "An unexpected error occurred. Please try again.";
+        if (error instanceof Error) {
+          errorMessage = error.message;
+        }
+
+        // Show error toast with specific message
+        toast({
+          title: "Submission Error",
+          description: errorMessage,
+          variant: "destructive",
+        });
+      } finally {
+        setIsSubmitting(false);
+      }
     } catch (error) {
       console.error("Error in handleCPLRequestDBSubmit:", error);
 
@@ -473,8 +497,6 @@ export default function CPLRequestModal({
         description: errorMessage,
         variant: "destructive",
       });
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
