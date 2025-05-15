@@ -15,7 +15,7 @@ export function CreditRecommendationsTable({ recommendations }: CreditRecommenda
     { header: 'Credit Recommendation', accessor: 'Criteria' as const },
     { header: 'CID Number', accessor: (item: CreditRecommendationWithCourse) => item.Course?.CIDNumber || '' },
     { 
-      header: 'Notes', 
+      header: 'Public Notes', 
       accessor: (item: CreditRecommendationWithCourse) => (
         <div className="text-xs" dangerouslySetInnerHTML={{ __html: item.Notes || '' }} />
       ),
