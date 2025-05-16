@@ -17,7 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FileAttachments } from "@/components/shared/FileAttachments";
 import { CCCApplyInstructions } from "@/components/shared/CCCApplyInstructions";
-import { AlertCircle, Info } from "lucide-react";
+import { AlertCircle, Info, Loader2 } from "lucide-react";
 import {
   Tooltip,
   TooltipContent,
@@ -164,15 +164,17 @@ export default function CPLRequestModal({
           firstName,
           lastName,
           email,
-          selectedCourses: collegeSelectedCourses.map((id) => {
-            const course = courses.find((a) => a.OutlineID.toString() === id);
-            return course
-              ? {
-                  course: `${course.Subject} ${course.CourseNumber}: ${course.CourseTitle}`,
-                  certifications: selectedCertifications[id] || [],
-                }
-              : "";
-          }),
+          selectedCourses: collegeSelectedCourses
+            .map((id) => {
+              const course = courses.find((a) => a.OutlineID.toString() === id);
+              return course
+                ? {
+                    course: `${course.Subject} ${course.CourseNumber}: ${course.CourseTitle}`,
+                    certifications: selectedCertifications[id] || [],
+                  }
+                : null;
+            })
+            .filter((course): course is { course: string; certifications: string[] } => course !== null),
           CPLAssistantEmail,
           unlistedQualifications,
           files: fileData,
@@ -228,15 +230,17 @@ export default function CPLRequestModal({
             email,
             hasCCCApplyId,
             cccApplyId,
-            selectedCourses: collegeSelectedCourses.map((id) => {
-              const course = courses.find((a) => a.OutlineID.toString() === id);
-              return course
-                ? {
-                    course: `${course.Subject} ${course.CourseNumber}: ${course.CourseTitle}`,
-                    certifications: selectedCertifications[id] || [],
-                  }
-                : "";
-            }),
+            selectedCourses: collegeSelectedCourses
+              .map((id) => {
+                const course = courses.find((a) => a.OutlineID.toString() === id);
+                return course
+                  ? {
+                      course: `${course.Subject} ${course.CourseNumber}: ${course.CourseTitle}`,
+                      certifications: selectedCertifications[id] || [],
+                    }
+                  : null;
+              })
+              .filter((course): course is { course: string; certifications: string[] } => course !== null),
             CollegeID,
             unlistedQualifications,
           }),
@@ -745,7 +749,14 @@ export default function CPLRequestModal({
                   disabled={isSubmitting}
                   className="w-full"
                 >
-                  {isSubmitting ? "Submitting..." : "Submit Request"}
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Submitting...
+                    </>
+                  ) : (
+                    "Submit Request"
+                  )}
                 </Button>
               </div>
             </>
