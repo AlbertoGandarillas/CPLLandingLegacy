@@ -28,7 +28,7 @@ export function EvidenceCompetenciesTable({ evidence }: EvidenceCompetenciesTabl
 
   return (
     <ExhibitTable
-      title="Evidence Competencies"
+      title="Required Evidence"
       data={evidence}
       columns={columns}
     />
