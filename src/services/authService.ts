@@ -14,14 +14,14 @@ export class AuthService {
 
   private constructor() {
     const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://localhost:7037';
-    // Only force HTTPS in production
-    this.baseUrl = process.env.NODE_ENV === 'production' 
+    // Use FORCE_HTTPS environment variable to control HTTPS enforcement
+    this.baseUrl = process.env.NEXT_PUBLIC_FORCE_HTTPS === 'true'
       ? baseUrl.replace('http://', 'https://')
       : baseUrl;
     
-    // Warn about HTTP usage in non-production
-    if (process.env.NODE_ENV !== 'production' && this.baseUrl.startsWith('http://')) {
-      console.warn('Warning: Using HTTP in non-production environment. This is not recommended for production use.');
+    // Warn about HTTP usage when FORCE_HTTPS is true
+    if (process.env.NEXT_PUBLIC_FORCE_HTTPS === 'true' && this.baseUrl.startsWith('http://')) {
+      console.warn('Warning: Using HTTP but FORCE_HTTPS is enabled. This may cause issues.');
     }
   }
 
