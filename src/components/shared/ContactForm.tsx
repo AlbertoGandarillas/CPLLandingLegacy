@@ -326,9 +326,9 @@ export function ContactForm({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[425px]" aria-labelledby="dialog-title">
         <DialogHeader>
-          <DialogTitle>Contact CPL Assistant</DialogTitle>
+          <DialogTitle id="dialog-title">Contact CPL Assistant</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4 pt-4">
           <div className="grid grid-cols-2 gap-4">
@@ -340,6 +340,7 @@ export function ContactForm({
                 onChange={(e) => setFirstName(e.target.value)}
                 required
                 placeholder="Enter your first name"
+                aria-required="true"
               />
             </div>
             <div className="grid gap-y-2">
@@ -350,6 +351,7 @@ export function ContactForm({
                 onChange={(e) => setLastName(e.target.value)}
                 required
                 placeholder="Enter your last name"
+                aria-required="true"
               />
             </div>
           </div>
@@ -362,6 +364,7 @@ export function ContactForm({
               onChange={(e) => setEmail(e.target.value)}
               required
               placeholder="Enter your email address"
+              aria-required="true"
             />
           </div>
           <div className="grid gap-y-2">
@@ -371,6 +374,7 @@ export function ContactForm({
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               required
+              aria-required="true"
             />
           </div>
           <FileAttachments
@@ -379,10 +383,14 @@ export function ContactForm({
             onRemoveFile={removeFile}
           />
           <div className="flex justify-end">
-            <Button type="submit" disabled={isSubmitting}>
+            <Button 
+              type="submit" 
+              disabled={isSubmitting}
+              aria-label={isSubmitting ? "Sending inquiry..." : "Send inquiry"}
+            >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
                   Sending...
                 </>
               ) : (

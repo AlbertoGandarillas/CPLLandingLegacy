@@ -526,16 +526,16 @@ export default function CPLRequestModal({
     collegeSelectedCourses.includes(course.OutlineID.toString())
   );
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={onClose} aria-labelledby="cpl-request-title" aria-describedby="cpl-request-description">
       <DialogContent className="w-full sm:w-3/4 md:w-2/3 lg:w-1/2 xl:w-1/2 max-w-3xl min-w-[300px]">
         <DialogHeader>
-          <DialogTitle>Request CPL Information</DialogTitle>
-          <DialogDescription>
+          <DialogTitle id="cpl-request-title">Request CPL Information</DialogTitle>
+          <DialogDescription id="cpl-request-description">
             Fill out this form to request information about Credit for Prior
             Learning (CPL) opportunities.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4 pt-4">
+        <form onSubmit={handleSubmit} className="space-y-4 pt-4" aria-label="CPL Request Form">
           {hasCCCApplyId === false && <CCCApplyInstructions />}
           <div className="grid grid-cols-2">
             <div className="flex items-center space-x-2">
@@ -552,13 +552,14 @@ export default function CPLRequestModal({
                     : "no"
                 }
                 className="flex"
+                aria-label="Student ID or CCCApply ID selection"
               >
                 <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="yes" id="hasCCCApplyId-yes" />
+                  <RadioGroupItem value="yes" id="hasCCCApplyId-yes" aria-label="Yes, I have a student ID or CCCApply ID" />
                   <Label htmlFor="hasCCCApplyId-yes">Yes</Label>
                 </div>
                 <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="no" id="hasCCCApplyId-no" />
+                  <RadioGroupItem value="no" id="hasCCCApplyId-no" aria-label="No, I don't have a student ID or CCCApply ID" />
                   <Label htmlFor="hasCCCApplyId-no">No</Label>
                 </div>
               </RadioGroup>
@@ -575,13 +576,15 @@ export default function CPLRequestModal({
                   placeholder="Enter student ID if available, if not your CCCApply ID"
                   onChange={(e) => setCCCApplyId(e.target.value)}
                   required
+                  aria-required="true"
+                  aria-label="Student ID or CCCApply ID"
                 />
               </div>
             )}
           </div>
           {hasCCCApplyId && cccApplyId && cccApplyId.length > 0 && (
             <>
-              <div className="overflow-y-auto max-h-[550px] p-2">
+              <div className="overflow-y-auto max-h-[550px] p-2" role="region" aria-label="Form Details">
                 <div className="grid lg:grid-cols-2 sm:grid-cols-1 gap-4 py-4">
                   <div>
                     <div className="grid grid-cols-2 gap-4">
@@ -595,6 +598,8 @@ export default function CPLRequestModal({
                           onChange={(e) => setFirstName(e.target.value)}
                           required
                           placeholder="Enter your first name"
+                          aria-required="true"
+                          aria-label="First Name"
                         />
                       </div>
                       <div className="grid gap-y-4">
@@ -607,6 +612,8 @@ export default function CPLRequestModal({
                           onChange={(e) => setLastName(e.target.value)}
                           required
                           placeholder="Enter your last name"
+                          aria-required="true"
+                          aria-label="Last Name"
                         />
                       </div>
                     </div>
@@ -621,36 +628,40 @@ export default function CPLRequestModal({
                         onChange={(e) => setEmail(e.target.value)}
                         required
                         placeholder="Enter your email address"
+                        aria-required="true"
+                        aria-label="Email Address"
                       />
                     </div>
                     <FileAttachments
                       files={files}
                       onFileChange={handleFileChange}
                       onRemoveFile={removeFile}
+                      aria-label="File Attachments"
                     />
                   </div>
                   <div>
                     <div className="grid gap-y-4">
-                      <Label htmlFor="" className="font-bold">
+                      <Label htmlFor="selected-courses" className="font-bold">
                         Selected Courses:
                       </Label>
-                      <ul className="list-disc list-inside overflow-y-auto max-h-64">
+                      <ul className="list-disc list-inside overflow-y-auto max-h-64" id="selected-courses" role="list" aria-label="Selected Courses List">
                         {collegeSelectedCourses.map((id) => {
                           const course = courses.find(
                             (c) => c.OutlineID.toString() === id
                           );
                           return course ? (
-                            <li key={id} className="text-sm">
+                            <li key={id} className="text-sm" role="listitem">
                               {course.Subject} {course.CourseNumber}:{" "}
                               {course.CourseTitle}
                               {course.IndustryCertifications &&
                                 course.IndustryCertifications.length > 0 && (
-                                  <ul className="list-none ml-4 mt-1">
+                                  <ul className="list-none ml-4 mt-1" role="list" aria-label={`Certifications for ${course.Subject} ${course.CourseNumber}`}>
                                     {course.IndustryCertifications.map(
                                       (cert, index) => (
                                         <li
                                           key={index}
                                           className="flex items-center space-x-2 py-1"
+                                          role="listitem"
                                         >
                                           <Checkbox
                                             id={`cert-${id}-${index}`}
@@ -666,6 +677,7 @@ export default function CPLRequestModal({
                                                 checked as boolean
                                               )
                                             }
+                                            aria-label={`Select ${cert.IndustryCertification} certification`}
                                           />
                                           <label
                                             htmlFor={`cert-${id}-${index}`}
@@ -690,10 +702,11 @@ export default function CPLRequestModal({
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <div className="flex items-start text-xs cursor-help">
+                          <div className="flex items-start text-xs cursor-help" role="button" tabIndex={0} aria-label="Documentation requirements information">
                             <Info
                               size={32}
                               className="ml-3 text-gray-400 mr-2"
+                              aria-hidden="true"
                             />
                             <p className="text-sm text-left">
                               Please provide documentation that showcases your
@@ -702,7 +715,7 @@ export default function CPLRequestModal({
                             </p>
                           </div>
                         </TooltipTrigger>
-                        <TooltipContent className="p-4 text-xs">
+                        <TooltipContent className="p-4 text-xs" role="tooltip">
                           <ul className="list-disc list-inside">
                             <li>Certificate</li>
                             <li>License</li>
@@ -718,8 +731,8 @@ export default function CPLRequestModal({
                         </TooltipContent>
                       </Tooltip>
                     </TooltipProvider>
-                    <div className="flex items-center text-sm text-gray-500 bg-gray-100 p-3 mt-4 rounded-md">
-                      <AlertCircle className="mr-2 h-4 w-4 flex-shrink-0" />
+                    <div className="flex items-center text-sm  bg-gray-100 p-3 mt-4 rounded-md" role="alert">
+                      <AlertCircle className="mr-2 h-4 w-4 flex-shrink-0" aria-hidden="true" />
                       <p>
                         Your information will be kept confidential and used only
                         for CPL evaluation purposes.
@@ -738,6 +751,7 @@ export default function CPLRequestModal({
                         onChange={(e) =>
                           setUnlistedQualifications(e.target.value)
                         }
+                        aria-label="Additional Qualifications"
                       />
                     </div>
                   </div>
@@ -748,10 +762,11 @@ export default function CPLRequestModal({
                   type="submit"
                   disabled={isSubmitting}
                   className="w-full"
+                  aria-label={isSubmitting ? "Submitting request..." : "Submit CPL Request"}
                 >
                   {isSubmitting ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
                       Submitting...
                     </>
                   ) : (
