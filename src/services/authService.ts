@@ -34,7 +34,7 @@ export class AuthService {
 
   public async login(): Promise<string> {
     try {
-      const response = await fetch(`${this.baseUrl}/api/security/Auth/applicationLogin`, {
+      const response = await fetch('/api/auth/proxy', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
