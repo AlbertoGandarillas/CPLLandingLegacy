@@ -4,6 +4,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -325,12 +326,15 @@ export function ContactForm({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[425px]" aria-labelledby="dialog-title">
+    <Dialog open={isOpen} onOpenChange={onClose} aria-labelledby="contact-dialog-title" aria-describedby="contact-dialog-description">
+      <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle id="dialog-title">Contact CPL Assistant</DialogTitle>
+          <DialogTitle id="contact-dialog-title">Contact CPL Assistant</DialogTitle>
+          <DialogDescription id="contact-dialog-description">
+            Fill out this form to contact the CPL Assistant with your questions or concerns.
+          </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4 pt-4">
+        <form onSubmit={handleSubmit} className="space-y-4 pt-4" aria-label="Contact Form">
           <div className="grid grid-cols-2 gap-4">
             <div className="grid gap-y-2">
               <Label htmlFor="firstName">First Name</Label>
@@ -341,6 +345,7 @@ export function ContactForm({
                 required
                 placeholder="Enter your first name"
                 aria-required="true"
+                aria-label="First Name"
               />
             </div>
             <div className="grid gap-y-2">
@@ -352,6 +357,7 @@ export function ContactForm({
                 required
                 placeholder="Enter your last name"
                 aria-required="true"
+                aria-label="Last Name"
               />
             </div>
           </div>
@@ -365,6 +371,7 @@ export function ContactForm({
               required
               placeholder="Enter your email address"
               aria-required="true"
+              aria-label="Email Address"
             />
           </div>
           <div className="grid gap-y-2">
@@ -374,13 +381,16 @@ export function ContactForm({
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               required
+              placeholder="Enter your message"
               aria-required="true"
+              aria-label="Message"
             />
           </div>
           <FileAttachments
             files={files}
             onFileChange={handleFileChange}
             onRemoveFile={removeFile}
+            aria-label="File Attachments"
           />
           <div className="flex justify-end">
             <Button 
