@@ -13,7 +13,16 @@ export class AuthService {
   private readonly baseUrl: string;
 
   private constructor() {
-    this.baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://localhost:7037';
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://localhost:7037';
+    // Only force HTTPS in production
+    this.baseUrl = process.env.NODE_ENV === 'production' 
+      ? baseUrl.replace('http://', 'https://')
+      : baseUrl;
+    
+    // Warn about HTTP usage in non-production
+    if (process.env.NODE_ENV !== 'production' && this.baseUrl.startsWith('http://')) {
+      console.warn('Warning: Using HTTP in non-production environment. This is not recommended for production use.');
+    }
   }
 
   public static getInstance(): AuthService {
