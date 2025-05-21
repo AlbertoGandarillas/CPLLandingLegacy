@@ -27,6 +27,7 @@ export default function RootLayout({
         </RootProviders>
         </PostHogProvider>
       </body>
+      <script type="text/javascript" id="hs-script-loader" async defer src="//js-na2.hs-scripts.com/242161468.js"></script>
     </html>
   );
 }
