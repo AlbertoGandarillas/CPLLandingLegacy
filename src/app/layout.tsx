@@ -5,14 +5,13 @@ import RootProviders from "@/components/providers/RootProviders";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PostHogProvider } from "./provider";
-import { HubSpotProvider } from "@/components/providers/HubSpotProvider";
+import Script from "next/script";
 
 const appName = `${process.env.NEXT_PUBLIC_APP_NAME}`;
 export const metadata: Metadata = {
   title: appName,
   description: "Powered by ITPI",
 };
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -26,10 +25,14 @@ export default function RootLayout({
             <TooltipProvider>
               {children}
               <Toaster />
-              <HubSpotProvider />
             </TooltipProvider>
           </RootProviders>
         </PostHogProvider>
+        <Script
+          id="hs-script-loader"
+          src="//js-na2.hs-scripts.com/242161468.js"
+          strategy="afterInteractive"
+        />
       </body>
     </html>
   );
