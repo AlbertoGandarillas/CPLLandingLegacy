@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { CPLExhibitDocuments } from "@prisma/client";
+import { ExhibitDocument } from "@prisma/client";
 
 export function useExhibitDocuments(exhibitId: string | null) {
-  return useQuery<CPLExhibitDocuments[], Error>({
+  return useQuery<ExhibitDocument[], Error>({
     queryKey: ["exhibitDocuments", exhibitId],
     queryFn: async () => {
       const url = exhibitId

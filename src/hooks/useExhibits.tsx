@@ -1,10 +1,10 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { ACEExhibit, CPLRubric, CPLEvidenceCompetency, CPLExhibitDocuments, ACEExhibitCriteria } from "@prisma/client";
+import { ACEExhibit, CPLRubric, ExhibitEvidence, ExhibitDocument, ACEExhibitCriteria } from "@prisma/client";
 
 export interface ExhibitWithRelations extends ACEExhibit {
   Rubrics: CPLRubric[];
-  Evidence: (CPLEvidenceCompetency & {
+  Evidence: (ExhibitEvidence & {
     CompetencyType: {
       ID: number;
       Description: string | null;
@@ -14,7 +14,7 @@ export interface ExhibitWithRelations extends ACEExhibit {
       SortOrder: number | null;
     } | null;
   })[];
-  CPLDocuments: CPLExhibitDocuments[];
+  Documents: ExhibitDocument[];
   CreditRecommendations: (ACEExhibitCriteria & {
     Course: {
       CIDNumber: string | null;

@@ -1,8 +1,8 @@
 import React from 'react';
 import { ExhibitTable } from '../ExhibitTable';
-import { CPLEvidenceCompetency } from '@prisma/client';
+import { ExhibitEvidence } from '@prisma/client';
 
-interface EvidenceCompetencyWithType extends CPLEvidenceCompetency {
+interface EvidenceCompetencyWithType extends ExhibitEvidence {
   CompetencyType: { Description: string | null } | null;
 }
 
@@ -18,11 +18,11 @@ export function EvidenceCompetenciesTable({ evidence }: EvidenceCompetenciesTabl
     },
     { 
       header: 'Public Notes', 
-      accessor: (item: EvidenceCompetencyWithType) => item.Notes || ''
+      accessor: (item: EvidenceCompetencyWithType) => item.SubmissionGuidelines || ''
     },
     { 
       header: 'Current/Active', 
-      accessor: (item: EvidenceCompetencyWithType) => item.ActiveCurrent ? 'Yes' : 'No'
+      accessor: (item: EvidenceCompetencyWithType) => item.Active ? 'Yes' : 'No'
     },
   ];
 

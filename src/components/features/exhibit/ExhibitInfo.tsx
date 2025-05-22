@@ -6,6 +6,7 @@ import { CreditRecommendationsTable } from './tables/CreditRecommendationsTable'
 import { RubricsTable } from './tables/RubricsTable';
 import { EvidenceCompetenciesTable } from './tables/EvidenceCompetenciesTable';
 import { DocumentsTable } from './tables/DocumentsTable';
+import SkeletonWrapper from '@/components/shared/SkeletonWrapper';
 
 interface ExhibitInfoProps {
     exhibitId: string;
@@ -30,8 +31,8 @@ function ExhibitContent({ exhibit }: { exhibit: ExhibitWithRelations }) {
                         <EvidenceCompetenciesTable evidence={exhibit.Evidence} />
                     )}
 
-                    {exhibit.CPLDocuments && exhibit.CPLDocuments.length > 0 && (
-                        <DocumentsTable documents={exhibit.CPLDocuments} />
+                    {exhibit.Documents && exhibit.Documents.length > 0 && (
+                        <DocumentsTable documents={exhibit.Documents} />
                     )}
                 </>
             )}
@@ -41,6 +42,10 @@ function ExhibitContent({ exhibit }: { exhibit: ExhibitWithRelations }) {
 
 export default function ExhibitInfo({ exhibitId }: ExhibitInfoProps) {
     const { data, isLoading } = useExhibits({ exhibitId });
+
+    if (isLoading) {
+        return <SkeletonWrapper isLoading={true} fullWidth={true} variant="loading" />;
+    }
 
     if (!data || 'metadata' in data) {
         return null;

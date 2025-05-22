@@ -6,9 +6,9 @@ export async function GET(
   { params }: { params: { documentId: string } }
 ) {
   try {
-    const document = await db.cPLExhibitDocuments.findFirst({
+    const document = await db.exhibitDocument.findFirst({
       where: {
-        id: parseInt(params.documentId),
+        ExhibitDocumentID: parseInt(params.documentId),
       },
     });
 
