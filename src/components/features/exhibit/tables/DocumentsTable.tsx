@@ -1,16 +1,16 @@
 import React from 'react';
 import { ExhibitTable } from '../ExhibitTable';
-import { CPLExhibitDocuments } from '@prisma/client';
+import { ExhibitDocument } from '@prisma/client';
 
 interface DocumentsTableProps {
-  documents: CPLExhibitDocuments[];
+  documents: ExhibitDocument[];
 }
 
 export function DocumentsTable({ documents }: DocumentsTableProps) {
   const columns = [
     { 
       header: 'File Description', 
-      accessor: (item: CPLExhibitDocuments) => item.FileDescription || item.FileName || ''
+      accessor: (item: ExhibitDocument) => item.FileName || ''
     },
   ];
 

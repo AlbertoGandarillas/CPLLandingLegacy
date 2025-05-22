@@ -8,7 +8,7 @@ export async function GET(
   { params }: { params: { exhibitId: string } }
 ) {
   try {
-    const evidenceCompetencies = await prisma.cPLEvidenceCompetency.findMany({
+    const evidenceCompetencies = await prisma.exhibitEvidence.findMany({
       where: {
         ExhibitID: parseInt(params.exhibitId),
       },

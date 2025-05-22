@@ -7,36 +7,30 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-
-model CPLEvidenceCompetency {
-  ID                Int       @id(map: "PK__CPLEvide__3214EC270F082113") @default(autoincrement())
+model ExhibitEvidence {
+  ExhibitEvidenceID   Int       @id @default(autoincrement())
   ExhibitID         Int
-  ExhibitEvidenceID Int
-  CollegeID         Int
+  EvidenceTypeID    Int
+  Description       String?   
+  SubmissionGuidelines String?   
   CreatedBy         Int?
-  CreatedOn         DateTime  @default(now(), map: "DF__CPLEviden__Creat__62307D25") @db.DateTime
+  CreatedOn         DateTime  
   UpdatedBy         Int?
-  UpdatedOn         DateTime? @db.DateTime
-  Notes             String?   @db.VarChar(Max)
-  EvidenceType      Int?
-  ActiveCurrent     Boolean?  @default(false, map: "DF_CPLEvidenceCompetency_ActiveCurrent")
-  CompetencyType    CPLExhibitEvidence? @relation(fields: [ExhibitEvidenceID], references: [ID])
+  UpdatedOn         DateTime?   
+  Active            Boolean?  
+  CompetencyType    EvidenceType? @relation(fields: [EvidenceTypeID], references: [EvidenceTypeID])
   Exhibit           ACEExhibit @relation(fields: [ExhibitID], references: [ID])
-  @@index([ExhibitID], map: "IX_CPLEvidenceCompetency")
-  @@index([CollegeID], map: "IX_CPLEvidenceCompetency_1")
 }
 
-model CPLExhibitDocuments {
-  id              Int       @id(map: "PK__CPLExhib__3213E83F0C806BFC") @default(autoincrement())
-  FileName        String?   @db.VarChar(Max)
-  CreatedBy       Int
-  CreatedOn       DateTime? @default(now(), map: "DF__CPLExhibi__Creat__650CE9D0") @db.DateTime
-  BinaryData      Bytes?
-  FileDescription String?   @db.VarChar(Max)
-  CPLExhibitID    Int
-  UpdatedBy       Int?
-  UpdatedOn       DateTime? @db.DateTime
-  Exhibit         ACEExhibit @relation(fields: [CPLExhibitID], references: [ID])
+model ExhibitDocument {
+  ExhibitDocumentID     Int       @id @default(autoincrement())
+  ExhibitID           Int
+  FileName            String?   
+  DocumentTypeID      Int
+  BinaryData          Bytes?
+  CreatedBy           Int
+  CreatedOn           DateTime?
+  Exhibit             ACEExhibit @relation(fields: [ExhibitID], references: [ID])
 }
 model CPLRubric {
   ID         Int       @id(map: "PK__CPLRubri__3214EC27AC57F732") @default(autoincrement())
@@ -51,16 +45,16 @@ model CPLRubric {
   UpdatedOn  DateTime? @db.DateTime
   Exhibit    ACEExhibit @relation(fields: [ExhibitID], references: [ID])
 }
-model CPLExhibitEvidence {
-  ID          Int       @id(map: "PK__CPLExhib__3214EC273D78E2ED") @default(autoincrement())
-  Description String?   @db.VarChar(200)
-  CreatedBy   Int?
-  CreatedOn   DateTime  @default(now(), map: "DF__CPLExhibi__Creat__66010E09") @db.DateTime
-  UpdatedBy   Int?
-  UpdatedOn   DateTime? @db.DateTime
-  Active      Boolean?  @default(false, map: "DF_CPLExhibitEvidence_Active")
-  SortOrder   Int?
-  EvidenceCompetency CPLEvidenceCompetency[]
+model EvidenceType {
+  EvidenceTypeID  Int       @id @default(autoincrement())
+  Description     String?   
+  CreatedBy       Int?
+  CreatedOn       DateTime  
+  UpdatedBy       Int?
+  UpdatedOn       DateTime? 
+  Active          Boolean?  
+  SortOrder       Int?
+  EvidenceCompetency ExhibitEvidence[]
 }
 
 model LookupColleges {
@@ -344,8 +338,8 @@ model ACEExhibit {
   Status                Int?      @default(1, map: "DF__ACEExhibi__Statu__22E0CA6E")
   IsPrivate             Boolean?  @default(false, map: "DF__ACEExhibi__IsPri__61B15A38")
   Rubrics               CPLRubric[]
-  Evidence              CPLEvidenceCompetency[]
-  CPLDocuments          CPLExhibitDocuments[]
+  Evidence              ExhibitEvidence[]
+  CPLDocuments          ExhibitDocument[]
   Articulations         ViewCPLArticulations[]
   CreditRecommendations ACEExhibitCriteria[]
   @@index([Title], map: "idx_Title")
