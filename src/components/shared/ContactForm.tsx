@@ -18,6 +18,7 @@ import { catalogYearApi } from "@/services/catalogYear";
 import { veteranApi } from "@/services/veterans";
 import { jstDocumentService } from '@/services/jstDocumentService';
 import { useCheckJst } from '@/hooks/useCheckJst';
+import { TermsOfServiceCheckbox } from "./TermsOfServiceCheckbox";
 
 interface ContactFormProps {
   isOpen: boolean;
@@ -49,6 +50,7 @@ export function ContactForm({
   const [message, setMessage] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const { toast } = useToast();
   const checkJst = useCheckJst();
   const resetForm = () => {
@@ -57,6 +59,7 @@ export function ContactForm({
     setEmail("");
     setMessage("");
     setFiles([]);
+    setTermsAccepted(false);
   };
   useEffect(() => {
     if (!isOpen) {
@@ -74,6 +77,14 @@ export function ContactForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!termsAccepted) {
+      toast({
+        title: "Terms of Service Required",
+        description: "Please accept the Terms of Service to continue.",
+        variant: "destructive",
+      });
+      return;
+    }
     setIsSubmitting(true);
     try {
       // Process files first to check for JST validation
@@ -88,38 +99,28 @@ export function ContactForm({
                 // If it's a JST, proceed with the existing JST validation and redaction
                 console.log(`Checking if ${file.name} is a valid JST...`);
                 const checkResult = await jstDocumentService.checkValidJst(file);
-                
-                if (!checkResult.validPdfFormat || !checkResult.readablePDF) {
-                  console.log(`${file.name} is not a valid JST:`, checkResult);
-                  toast({
-                    title: "Notice",
-                    description: `The file "${file.name}" is not a valid JST document. It will not be included in your submission.`,
-                    variant: "default",
-                  });
-                  return null; // Return null to exclude the file
-                }
 
-                // If it's a valid JST, try to redact it
-                console.log(`${file.name} is a valid JST, attempting to redact...`);
-                const redactResult = await jstDocumentService.redactJstPii(file);
-                
-                if (!redactResult.redactable || redactResult.errorMessage) {
-                  console.log(`Failed to redact ${file.name}:`, redactResult);
-                  toast({
-                    title: "Notice",
-                    description: `Unable to redact "${file.name}". It will not be included in your submission.`,
-                    variant: "default",
-                  });
-                  return null; // Return null to exclude the file
-                }
+                // Only attempt redaction if PDF is valid and readable
+                if (checkResult.validPdfFormat && checkResult.readablePDF) {
+                  console.log(`${file.name} is a valid JST, attempting to redact...`);
+                  const redactResult = await jstDocumentService.redactJstPii(file);
+                  
+                  if (!redactResult.redactable || redactResult.errorMessage) {
+                    console.log(`Failed to redact ${file.name}:`, redactResult);
+                    return file; // Return original file if redaction fails
+                  }
 
-                // If redaction was successful, create a new file with the redacted content
-                if (redactResult.redactedJST) {
-                  console.log(`Successfully redacted ${file.name}`);
-                  const base64Data = redactResult.redactedJST.replace(/^data:application\/pdf;base64,/, '');
-                  const redactedBlob = base64ToBlob(base64Data, 'application/pdf');
-                  return new File([redactedBlob], file.name, { type: 'application/pdf' });
+                  // If redaction was successful, create a new file with the redacted content
+                  if (redactResult.redactedJST) {
+                    console.log(`Successfully redacted ${file.name}`);
+                    const base64Data = redactResult.redactedJST.replace(/^data:application\/pdf;base64,/, '');
+                    const redactedBlob = base64ToBlob(base64Data, 'application/pdf');
+                    return new File([redactedBlob], file.name, { type: 'application/pdf' });
+                  }
                 }
+                
+                // Return original file if PDF validation fails or redaction wasn't attempted
+                return file;
               } else {
                 // If it's not a JST, include it as a regular PDF
                 console.log(`${file.name} is not a JST document. Including as regular PDF.`);
@@ -392,10 +393,15 @@ export function ContactForm({
             onRemoveFile={removeFile}
             aria-label="File Attachments"
           />
+          <TermsOfServiceCheckbox
+            checked={termsAccepted}
+            onCheckedChange={setTermsAccepted}
+            required
+          />
           <div className="flex justify-end">
             <Button 
               type="submit" 
-              disabled={isSubmitting}
+              disabled={isSubmitting || !termsAccepted}
               aria-label={isSubmitting ? "Sending inquiry..." : "Send inquiry"}
             >
               {isSubmitting ? (

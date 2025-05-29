@@ -28,6 +28,7 @@ import { veteranApi } from "@/services/veterans";
 import { catalogYearApi } from "@/services/catalogYear";
 import { jstDocumentService } from "@/services/jstDocumentService";
 import { useCheckJst } from '@/hooks/useCheckJst';
+import { TermsOfServiceCheckbox } from "@/components/shared/TermsOfServiceCheckbox";
 
 interface CPLRequestModalProps {
   isOpen: boolean;
@@ -50,6 +51,7 @@ export default function CPLRequestModal({
   const [email, setEmail] = useState("");
   const [hasCCCApplyId, setHasCCCApplyId] = useState<boolean | null>(null);
   const [cccApplyId, setCCCApplyId] = useState("");
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const { selectedCourses, getSelectedCoursesForCollege } =
     useSelectedCourses();
   const collegeSelectedCourses = getSelectedCoursesForCollege(CollegeID || "");
@@ -70,6 +72,7 @@ export default function CPLRequestModal({
     setFiles([]);
     setSelectedCertifications({});
     setUnlistedQualifications("");
+    setTermsAccepted(false);
   };
 
   useEffect(() => {
@@ -285,38 +288,28 @@ export default function CPLRequestModal({
                   // If it's a JST, proceed with the existing JST validation and redaction
                   console.log(`Checking if ${file.name} is a valid JST...`);
                   const checkResult = await jstDocumentService.checkValidJst(file);
+  
+                  // Only attempt redaction if PDF is valid and readable
+                  if (checkResult.validPdfFormat && checkResult.readablePDF) {
+                    console.log(`${file.name} is a valid JST, attempting to redact...`);
+                    const redactResult = await jstDocumentService.redactJstPii(file);
+                    
+                    if (!redactResult.redactable || redactResult.errorMessage) {
+                      console.log(`Failed to redact ${file.name}:`, redactResult);
+                      return file; // Return original file if redaction fails
+                    }
+  
+                    // If redaction was successful, create a new file with the redacted content
+                    if (redactResult.redactedJST) {
+                      console.log(`Successfully redacted ${file.name}`);
+                      const base64Data = redactResult.redactedJST.replace(/^data:application\/pdf;base64,/, '');
+                      const redactedBlob = base64ToBlob(base64Data, 'application/pdf');
+                      return new File([redactedBlob], file.name, { type: 'application/pdf' });
+                    }
+                  }
                   
-                  if (!checkResult.validPdfFormat || !checkResult.readablePDF) {
-                    console.log(`${file.name} is not a valid JST:`, checkResult);
-                    toast({
-                      title: "Notice",
-                      description: `The file "${file.name}" is not a valid JST document. It will not be included in your submission.`,
-                      variant: "default",
-                    });
-                    return null; // Return null to exclude the file
-                  }
-
-                  // If it's a valid JST, try to redact it
-                  console.log(`${file.name} is a valid JST, attempting to redact...`);
-                  const redactResult = await jstDocumentService.redactJstPii(file);
-                  
-                  if (!redactResult.redactable || redactResult.errorMessage) {
-                    console.log(`Failed to redact ${file.name}:`, redactResult);
-                    toast({
-                      title: "Notice",
-                      description: `Unable to redact "${file.name}". It will not be included in your submission.`,
-                      variant: "default",
-                    });
-                    return null; // Return null to exclude the file
-                  }
-
-                  // If redaction was successful, create a new file with the redacted content
-                  if (redactResult.redactedJST) {
-                    console.log(`Successfully redacted ${file.name}`);
-                    const base64Data = redactResult.redactedJST.replace(/^data:application\/pdf;base64,/, '');
-                    const redactedBlob = base64ToBlob(base64Data, 'application/pdf');
-                    return new File([redactedBlob], file.name, { type: 'application/pdf' });
-                  }
+                  // Return original file if PDF validation fails or redaction wasn't attempted
+                  return file;
                 } else {
                   // If it's not a JST, include it as a regular PDF
                   console.log(`${file.name} is not a JST document. Including as regular PDF.`);
@@ -506,6 +499,14 @@ export default function CPLRequestModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!termsAccepted) {
+      toast({
+        title: "Terms of Service Required",
+        description: "Please accept the Terms of Service to continue.",
+        variant: "destructive",
+      });
+      return;
+    }
     setIsSubmitting(true);
     try {
       await handleCPLRequestDBSubmit(
@@ -757,10 +758,15 @@ export default function CPLRequestModal({
                   </div>
                 </div>
               </div>
+              <TermsOfServiceCheckbox
+                checked={termsAccepted}
+                onCheckedChange={setTermsAccepted}
+                required
+              />
               <div className="flex justify-center w-full">
                 <Button
                   type="submit"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || !termsAccepted}
                   className="w-full"
                   aria-label={isSubmitting ? "Submitting request..." : "Submit CPL Request"}
                 >
