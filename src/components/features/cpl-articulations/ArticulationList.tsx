@@ -438,7 +438,7 @@ export default function ArticulationList({
           </DialogHeader>
           <div className="flex items-center py-2">
             <Badge variant="secondary">
-              Originating College: {selectedArticulation?.College}
+              {selectedArticulation?.College}
             </Badge>
           </div>
           {selectedExhibitId && (

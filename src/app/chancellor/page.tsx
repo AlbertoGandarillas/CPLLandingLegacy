@@ -61,7 +61,7 @@ export default function Home() {
   const [isViewLoading, setIsViewLoading] = useState(false);
   const [isCCCChecked, setIsCCCChecked] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState<
-    "Not Articulated" | "Articulated" | "Inprogress" | null
+    "NotArticulated" | "Articulated" | "Inprogress" | null
   >("Articulated");
   const [isLoadingExhibits, setIsLoadingExhibits] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -223,7 +223,7 @@ export default function Home() {
       setSelectedStatus(null);
     } else {
       setSelectedStatus(
-        value as "Not Articulated" | "Articulated" | "Inprogress"
+        value as "NotArticulated" | "Articulated" | "Inprogress"
       );
     }
   };
@@ -429,8 +429,9 @@ export default function Home() {
                               Articulated
                             </SelectItem>
                             <SelectItem value="In Progress">
-                              In Progress and/or Not Articulated
+                              In Progress
                             </SelectItem>
+                            <SelectItem value="NotArticulated">Not Articulated</SelectItem>
                           </SelectContent>
                         </Select>                      
                     </>
