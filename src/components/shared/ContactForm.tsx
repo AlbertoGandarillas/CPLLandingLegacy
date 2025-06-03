@@ -4,6 +4,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,16 +12,30 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
-import { Trash2 } from "lucide-react";
+import { Loader2, Trash2 } from "lucide-react";
 import { FileAttachments } from "./FileAttachments";
 import { catalogYearApi } from "@/services/catalogYear";
 import { veteranApi } from "@/services/veterans";
+import { jstDocumentService } from '@/services/jstDocumentService';
+import { useCheckJst } from '@/hooks/useCheckJst';
+import { TermsOfServiceCheckbox } from "./TermsOfServiceCheckbox";
 
 interface ContactFormProps {
   isOpen: boolean;
   onClose: () => void;
   CPLAssistantEmail: string;
   CollegeID?: string;
+}
+
+// Helper to convert base64 to Blob
+function base64ToBlob(base64: string, mime: string) {
+  const byteChars = atob(base64);
+  const byteNumbers = new Array(byteChars.length);
+  for (let i = 0; i < byteChars.length; i++) {
+    byteNumbers[i] = byteChars.charCodeAt(i);
+  }
+  const byteArray = new Uint8Array(byteNumbers);
+  return new Blob([byteArray], { type: mime });
 }
 
 export function ContactForm({
@@ -35,13 +50,16 @@ export function ContactForm({
   const [message, setMessage] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const { toast } = useToast();
+  const checkJst = useCheckJst();
   const resetForm = () => {
     setFirstName("");
     setLastName("");
     setEmail("");
     setMessage("");
     setFiles([]);
+    setTermsAccepted(false);
   };
   useEffect(() => {
     if (!isOpen) {
@@ -59,8 +77,71 @@ export function ContactForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!termsAccepted) {
+      toast({
+        title: "Terms of Service Required",
+        description: "Please accept the Terms of Service to continue.",
+        variant: "destructive",
+      });
+      return;
+    }
     setIsSubmitting(true);
     try {
+      // Process files first to check for JST validation
+      const processedFiles = await Promise.all(
+        files.map(async (file) => {
+          if (file.type === 'application/pdf') {
+            try {
+              // First check if it's a JST using the new endpoint
+              const checkJstResult = await checkJst.mutateAsync(file);
+              
+              if (checkJstResult.isJST) {
+                // If it's a JST, proceed with the existing JST validation and redaction
+                console.log(`Checking if ${file.name} is a valid JST...`);
+                const checkResult = await jstDocumentService.checkValidJst(file);
+
+                // Only attempt redaction if PDF is valid and readable
+                if (checkResult.validPdfFormat && checkResult.readablePDF) {
+                  console.log(`${file.name} is a valid JST, attempting to redact...`);
+                  const redactResult = await jstDocumentService.redactJstPii(file);
+                  
+                  if (!redactResult.redactable || redactResult.errorMessage) {
+                    console.log(`Failed to redact ${file.name}:`, redactResult);
+                    return file; // Return original file if redaction fails
+                  }
+
+                  // If redaction was successful, create a new file with the redacted content
+                  if (redactResult.redactedJST) {
+                    console.log(`Successfully redacted ${file.name}`);
+                    const base64Data = redactResult.redactedJST.replace(/^data:application\/pdf;base64,/, '');
+                    const redactedBlob = base64ToBlob(base64Data, 'application/pdf');
+                    return new File([redactedBlob], file.name, { type: 'application/pdf' });
+                  }
+                }
+                
+                // Return original file if PDF validation fails or redaction wasn't attempted
+                return file;
+              } else {
+                // If it's not a JST, include it as a regular PDF
+                console.log(`${file.name} is not a JST document. Including as regular PDF.`);
+                return file;
+              }
+            } catch (error: any) {
+              console.error('File processing error:', error);
+              toast({
+                title: "Notice",
+                description: `Unable to process "${file.name}". It will not be included in your submission.`,
+                variant: "default",
+              });
+              return null; // Return null to exclude the file
+            }
+          }
+          return file;
+        })
+      );
+
+      // Filter out null values (excluded files)
+      const validFiles = processedFiles.filter((file): file is File => file !== null);
 
       // Step 1: Submit CPL request
       let cplRequest;
@@ -86,7 +167,7 @@ export function ContactForm({
           throw new Error(`CPL request failed: ${response.statusText}`);
         }
         cplRequest = await response.json();
-      } catch (error) {
+      } catch (error: any) {
         throw new Error(
           "Unable to submit your CPL request. Please try again or contact support if the problem persists."
         );
@@ -99,7 +180,7 @@ export function ContactForm({
         if (!currentCatalogYear) {
           throw new Error("No active catalog year found");
         }
-      } catch (error) {
+      } catch (error: any) {
         throw new Error(
           "System configuration error: Unable to determine current catalog year. Please contact support."
         );
@@ -119,7 +200,6 @@ export function ContactForm({
 
         if (exists && existingVeteran) {
           // Make sure we have a valid veteran ID and required flags are set
-
           if (!existingVeteran.id) {
             console.error("Invalid veteran record:", existingVeteran);
             throw new Error(
@@ -128,12 +208,12 @@ export function ContactForm({
           }
           // Only upload documents if veteran has PotentialStudent and CPLLandingPage flags set
           if (existingVeteran.PotentialStudent && existingVeteran.CPLLandingPage) {
-            if (files.length > 0) {
+            if (validFiles.length > 0) {
               try {
                 await veteranApi.uploadDocuments(
                   existingVeteran.id,
                   await Promise.all(
-                    files.map(async (file) => ({
+                    validFiles.map(async (file) => ({
                       VeteranID: existingVeteran.id,
                       Filename: file.name,
                       BinaryData: await convertToBase64(file),
@@ -144,9 +224,9 @@ export function ContactForm({
                     }))
                   )
                 );
-              } catch (error) {
+              } catch (error: any) {
                 console.error("Failed to upload documents:", error);
-                throw new Error("Failed to upload documents. Please try again.");
+                throw new Error(error.message || "Failed to upload documents. Please try again.");
               }
             }
           }
@@ -175,7 +255,7 @@ export function ContactForm({
               CPLSearchUpload: false,
               CPLLandingPage: true,
             },
-            files
+            validFiles
           );
         }
 
@@ -183,16 +263,15 @@ export function ContactForm({
         if (!veteran) {
           throw new Error("Failed to create or retrieve veteran record");
         }
-      } catch (error) {
+      } catch (error: any) {
         console.error("Veteran processing error:", error);
         throw new Error(
           "Unable to process veteran information. Please try again or contact support."
         );
       }
-      
 
       const fileData = await Promise.all(
-        files.map(async (file) => {
+        validFiles.map(async (file) => {
           const base64 = await convertToBase64(file);
           return { name: file.name, type: file.type, data: base64 };
         })
@@ -226,11 +305,11 @@ export function ContactForm({
       });
 
       onClose();
-    } catch (error) {
-      console.error("Error sending email:", error);
+    } catch (error: any) {
+      console.error("Error in form submission:", error);
       toast({
         title: "Error",
-        description: "Failed to send your inquiry. Please try again.",
+        description: error.message || "Failed to process your request. Please try again.",
         variant: "destructive",
       });
     } finally {
@@ -248,12 +327,15 @@ export function ContactForm({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={onClose} aria-labelledby="contact-dialog-title" aria-describedby="contact-dialog-description">
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Contact CPL Assistant</DialogTitle>
+          <DialogTitle id="contact-dialog-title">Contact CPL Assistant</DialogTitle>
+          <DialogDescription id="contact-dialog-description">
+            Fill out this form to contact the CPL Assistant with your questions or concerns.
+          </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4 pt-4">
+        <form onSubmit={handleSubmit} className="space-y-4 pt-4" aria-label="Contact Form">
           <div className="grid grid-cols-2 gap-4">
             <div className="grid gap-y-2">
               <Label htmlFor="firstName">First Name</Label>
@@ -263,6 +345,8 @@ export function ContactForm({
                 onChange={(e) => setFirstName(e.target.value)}
                 required
                 placeholder="Enter your first name"
+                aria-required="true"
+                aria-label="First Name"
               />
             </div>
             <div className="grid gap-y-2">
@@ -273,6 +357,8 @@ export function ContactForm({
                 onChange={(e) => setLastName(e.target.value)}
                 required
                 placeholder="Enter your last name"
+                aria-required="true"
+                aria-label="Last Name"
               />
             </div>
           </div>
@@ -285,6 +371,8 @@ export function ContactForm({
               onChange={(e) => setEmail(e.target.value)}
               required
               placeholder="Enter your email address"
+              aria-required="true"
+              aria-label="Email Address"
             />
           </div>
           <div className="grid gap-y-2">
@@ -294,16 +382,36 @@ export function ContactForm({
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               required
+              placeholder="Enter your message"
+              aria-required="true"
+              aria-label="Message"
             />
           </div>
           <FileAttachments
             files={files}
             onFileChange={handleFileChange}
             onRemoveFile={removeFile}
+            aria-label="File Attachments"
+          />
+          <TermsOfServiceCheckbox
+            checked={termsAccepted}
+            onCheckedChange={setTermsAccepted}
+            required
           />
           <div className="flex justify-end">
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Sending..." : "Send Inquiry"}
+            <Button 
+              type="submit" 
+              disabled={isSubmitting || !termsAccepted}
+              aria-label={isSubmitting ? "Sending inquiry..." : "Send inquiry"}
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                  Sending...
+                </>
+              ) : (
+                "Send Inquiry"
+              )}
             </Button>
           </div>
         </form>

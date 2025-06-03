@@ -30,11 +30,11 @@ export const FileAttachments = ({ files, onFileChange, onRemoveFile, acceptedFil
         <Button
           type="button"
           onClick={handleButtonClick}
-          className="bg-blue-500 hover:bg-blue-600 text-white"
+          className="bg-blue-700 hover:bg-blue-800 text-white"
         >
           <Upload className="mr-2 h-4 w-4" /> Choose File
         </Button>
-        <span className="text-sm text-gray-500">
+        <span className="text-sm text-gray-900">
           {files.length > 0
             ? `${files.length} file(s) selected`
             : "No file chosen"}
@@ -61,8 +61,10 @@ export const FileAttachments = ({ files, onFileChange, onRemoveFile, acceptedFil
                     variant="ghost"
                     size="sm"
                     onClick={() => onRemoveFile(index)}
+                    aria-label={`Remove ${file.name}`}
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    <span className="sr-only">Remove file</span>
                   </Button>
                 </li>
               ))}

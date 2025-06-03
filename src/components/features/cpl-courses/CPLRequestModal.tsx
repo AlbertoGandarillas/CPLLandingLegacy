@@ -17,7 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FileAttachments } from "@/components/shared/FileAttachments";
 import { CCCApplyInstructions } from "@/components/shared/CCCApplyInstructions";
-import { AlertCircle, Info } from "lucide-react";
+import { AlertCircle, Info, Loader2 } from "lucide-react";
 import {
   Tooltip,
   TooltipContent,
@@ -26,6 +26,9 @@ import {
 } from "@/components/ui/tooltip";
 import { veteranApi } from "@/services/veterans";
 import { catalogYearApi } from "@/services/catalogYear";
+import { jstDocumentService } from "@/services/jstDocumentService";
+import { useCheckJst } from '@/hooks/useCheckJst';
+import { TermsOfServiceCheckbox } from "@/components/shared/TermsOfServiceCheckbox";
 
 interface CPLRequestModalProps {
   isOpen: boolean;
@@ -48,6 +51,7 @@ export default function CPLRequestModal({
   const [email, setEmail] = useState("");
   const [hasCCCApplyId, setHasCCCApplyId] = useState<boolean | null>(null);
   const [cccApplyId, setCCCApplyId] = useState("");
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const { selectedCourses, getSelectedCoursesForCollege } =
     useSelectedCourses();
   const collegeSelectedCourses = getSelectedCoursesForCollege(CollegeID || "");
@@ -57,6 +61,8 @@ export default function CPLRequestModal({
     Record<string, string[]>
   >({});
   const [unlistedQualifications, setUnlistedQualifications] = useState("");
+  const checkJst = useCheckJst();
+
   const resetForm = () => {
     setFirstName("");
     setLastName("");
@@ -66,6 +72,7 @@ export default function CPLRequestModal({
     setFiles([]);
     setSelectedCertifications({});
     setUnlistedQualifications("");
+    setTermsAccepted(false);
   };
 
   useEffect(() => {
@@ -125,6 +132,18 @@ export default function CPLRequestModal({
       reader.onerror = (error) => reject(error);
     });
   };
+
+  // Helper to convert base64 to Blob
+  function base64ToBlob(base64: string, mime: string) {
+    const byteChars = atob(base64);
+    const byteNumbers = new Array(byteChars.length);
+    for (let i = 0; i < byteChars.length; i++) {
+      byteNumbers[i] = byteChars.charCodeAt(i);
+    }
+    const byteArray = new Uint8Array(byteNumbers);
+    return new Blob([byteArray], { type: mime });
+  }
+
   const handleCPLRequestSubmit = async (
     firstName: string,
     lastName: string,
@@ -148,15 +167,17 @@ export default function CPLRequestModal({
           firstName,
           lastName,
           email,
-          selectedCourses: collegeSelectedCourses.map((id) => {
-            const course = courses.find((a) => a.OutlineID.toString() === id);
-            return course
-              ? {
-                  course: `${course.Subject} ${course.CourseNumber}: ${course.CourseTitle}`,
-                  certifications: selectedCertifications[id] || [],
-                }
-              : "";
-          }),
+          selectedCourses: collegeSelectedCourses
+            .map((id) => {
+              const course = courses.find((a) => a.OutlineID.toString() === id);
+              return course
+                ? {
+                    course: `${course.Subject} ${course.CourseNumber}: ${course.CourseTitle}`,
+                    certifications: selectedCertifications[id] || [],
+                  }
+                : null;
+            })
+            .filter((course): course is { course: string; certifications: string[] } => course !== null),
           CPLAssistantEmail,
           unlistedQualifications,
           files: fileData,
@@ -212,15 +233,17 @@ export default function CPLRequestModal({
             email,
             hasCCCApplyId,
             cccApplyId,
-            selectedCourses: collegeSelectedCourses.map((id) => {
-              const course = courses.find((a) => a.OutlineID.toString() === id);
-              return course
-                ? {
-                    course: `${course.Subject} ${course.CourseNumber}: ${course.CourseTitle}`,
-                    certifications: selectedCertifications[id] || [],
-                  }
-                : "";
-            }),
+            selectedCourses: collegeSelectedCourses
+              .map((id) => {
+                const course = courses.find((a) => a.OutlineID.toString() === id);
+                return course
+                  ? {
+                      course: `${course.Subject} ${course.CourseNumber}: ${course.CourseTitle}`,
+                      certifications: selectedCertifications[id] || [],
+                    }
+                  : null;
+              })
+              .filter((course): course is { course: string; certifications: string[] } => course !== null),
             CollegeID,
             unlistedQualifications,
           }),
@@ -251,7 +274,64 @@ export default function CPLRequestModal({
 
       // Step 3: Check if veteran exists and create record if needed
       let veteran;
+      let processedFiles: (File | null)[] = [];
       try {
+        // Process files for JST validation/redaction
+        const processedFilesResult = await Promise.all(
+          files.map(async (file) => {
+            if (file.type === 'application/pdf') {
+              try {
+                // First check if it's a JST using the new endpoint
+                const checkJstResult = await checkJst.mutateAsync(file);
+                
+                if (checkJstResult.isJST) {
+                  // If it's a JST, proceed with the existing JST validation and redaction
+                  console.log(`Checking if ${file.name} is a valid JST...`);
+                  const checkResult = await jstDocumentService.checkValidJst(file);
+  
+                  // Only attempt redaction if PDF is valid and readable
+                  if (checkResult.validPdfFormat && checkResult.readablePDF) {
+                    console.log(`${file.name} is a valid JST, attempting to redact...`);
+                    const redactResult = await jstDocumentService.redactJstPii(file);
+                    
+                    if (!redactResult.redactable || redactResult.errorMessage) {
+                      console.log(`Failed to redact ${file.name}:`, redactResult);
+                      return file; // Return original file if redaction fails
+                    }
+  
+                    // If redaction was successful, create a new file with the redacted content
+                    if (redactResult.redactedJST) {
+                      console.log(`Successfully redacted ${file.name}`);
+                      const base64Data = redactResult.redactedJST.replace(/^data:application\/pdf;base64,/, '');
+                      const redactedBlob = base64ToBlob(base64Data, 'application/pdf');
+                      return new File([redactedBlob], file.name, { type: 'application/pdf' });
+                    }
+                  }
+                  
+                  // Return original file if PDF validation fails or redaction wasn't attempted
+                  return file;
+                } else {
+                  // If it's not a JST, include it as a regular PDF
+                  console.log(`${file.name} is not a JST document. Including as regular PDF.`);
+                  return file;
+                }
+              } catch (error: any) {
+                console.error('File processing error:', error);
+                toast({
+                  title: "Notice",
+                  description: `Unable to process "${file.name}". It will not be included in your submission.`,
+                  variant: "default",
+                });
+                return null; // Return null to exclude the file
+              }
+            }
+            return file;
+          })
+        );
+
+        // Filter out null values (excluded files)
+        const validFiles = processedFilesResult.filter((file): file is File => file !== null);
+
         // Check if veteran already exists
         const { exists, veteran: existingVeteran } =
           await veteranApi.checkExisting({
@@ -263,7 +343,6 @@ export default function CPLRequestModal({
 
         if (exists && existingVeteran) {
           // Make sure we have a valid veteran ID and required flags are set
-
           if (!existingVeteran.id) {
             console.error("Invalid veteran record:", existingVeteran);
             throw new Error(
@@ -271,31 +350,29 @@ export default function CPLRequestModal({
             );
           }
           // Only upload documents if veteran has PotentialStudent and CPLLandingPage flags set
-          if (existingVeteran.PotentialStudent && existingVeteran.CPLLandingPage) {
-            if (files.length > 0) {
-              try {
-                await veteranApi.uploadDocuments(
-                  existingVeteran.id,
-                  await Promise.all(
-                    files.map(async (file) => ({
-                      VeteranID: existingVeteran.id,
-                      Filename: file.name,
-                      BinaryData: await convertToBase64(file),
-                      FileDescription: file.name,
-                      DocumentTypeID: 10,
-                      user_id: 1,
-                      Field: "student_joint_services",
-                    }))
-                  )
-                );
-              } catch (error) {
-                console.error("Failed to upload documents:", error);
-                throw new Error("Failed to upload documents. Please try again.");
-              }
+          if (validFiles.length > 0) {
+            try {
+              await veteranApi.uploadDocuments(
+                existingVeteran.id,
+                await Promise.all(
+                  validFiles.map(async (file) => ({
+                    VeteranID: existingVeteran.id,
+                    Filename: file.name,
+                    BinaryData: await convertToBase64(file),
+                    FileDescription: file.name,
+                    DocumentTypeID: 10,
+                    user_id: 1,
+                    Field: "student_joint_services",
+                  }))
+                )
+              );
+            } catch (error) {
+              console.error("Failed to upload documents:", error);
+              throw new Error("Failed to upload documents. Please try again.");
             }
           }
 
-          veteran = existingVeteran; // Store the veteran for later use
+          veteran = existingVeteran;
         } else {
           // Create new veteran record with standard notes format
           const currentDate = new Date().toLocaleDateString("en-US", {
@@ -345,7 +422,7 @@ export default function CPLRequestModal({
               CPLSearchUpload: false,
               CPLLandingPage: true,
             },
-            files
+            validFiles
           );
         }
 
@@ -353,43 +430,55 @@ export default function CPLRequestModal({
         if (!veteran) {
           throw new Error("Failed to create or retrieve veteran record");
         }
-      } catch (error) {
-        console.error("Veteran processing error:", error);
-        throw new Error(
-          "Unable to process veteran information. Please try again or contact support."
-        );
-      }
 
-      // Step 4: Send email notification
-      try {
-        await handleCPLRequestSubmit(
-          firstName,
-          lastName,
-          email,
-          files,
-          cccApplyId
-        );
-      } catch (error) {
-        console.error("Email notification error:", error);
+        // Step 4: Send email notification
+        try {
+          await handleCPLRequestSubmit(
+            firstName,
+            lastName,
+            email,
+            validFiles,
+            cccApplyId
+          );
+        } catch (error) {
+          console.error("Email notification error:", error);
+          toast({
+            title: "Request Submitted",
+            description:
+              "Your request was processed successfully, but we couldn't send the confirmation email.",
+            variant: "warning",
+          });
+          onClose();
+          return;
+        }
+
+        // Success path
         toast({
-          title: "Request Submitted",
+          title: "Request Submitted Successfully",
           description:
-            "Your request was processed successfully, but we couldn't send the confirmation email.",
-          variant: "warning",
+            "Your CPL information request has been submitted and confirmed.",
+          variant: "success",
         });
+        resetForm();
         onClose();
-        return;
-      }
+      } catch (error) {
+        console.error("Error in handleCPLRequestDBSubmit:", error);
 
-      // Success path
-      toast({
-        title: "Request Submitted Successfully",
-        description:
-          "Your CPL information request has been submitted and confirmed.",
-        variant: "success",
-      });
-      resetForm();
-      onClose();
+        // Determine the error message to show to the user
+        let errorMessage = "An unexpected error occurred. Please try again.";
+        if (error instanceof Error) {
+          errorMessage = error.message;
+        }
+
+        // Show error toast with specific message
+        toast({
+          title: "Submission Error",
+          description: errorMessage,
+          variant: "destructive",
+        });
+      } finally {
+        setIsSubmitting(false);
+      }
     } catch (error) {
       console.error("Error in handleCPLRequestDBSubmit:", error);
 
@@ -405,13 +494,19 @@ export default function CPLRequestModal({
         description: errorMessage,
         variant: "destructive",
       });
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!termsAccepted) {
+      toast({
+        title: "Terms of Service Required",
+        description: "Please accept the Terms of Service to continue.",
+        variant: "destructive",
+      });
+      return;
+    }
     setIsSubmitting(true);
     try {
       await handleCPLRequestDBSubmit(
@@ -432,16 +527,16 @@ export default function CPLRequestModal({
     collegeSelectedCourses.includes(course.OutlineID.toString())
   );
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={onClose} aria-labelledby="cpl-request-title" aria-describedby="cpl-request-description">
       <DialogContent className="w-full sm:w-3/4 md:w-2/3 lg:w-1/2 xl:w-1/2 max-w-3xl min-w-[300px]">
         <DialogHeader>
-          <DialogTitle>Request CPL Information</DialogTitle>
-          <DialogDescription>
+          <DialogTitle id="cpl-request-title">Request CPL Information</DialogTitle>
+          <DialogDescription id="cpl-request-description">
             Fill out this form to request information about Credit for Prior
             Learning (CPL) opportunities.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4 pt-4">
+        <form onSubmit={handleSubmit} className="space-y-4 pt-4" aria-label="CPL Request Form">
           {hasCCCApplyId === false && <CCCApplyInstructions />}
           <div className="grid grid-cols-2">
             <div className="flex items-center space-x-2">
@@ -458,13 +553,14 @@ export default function CPLRequestModal({
                     : "no"
                 }
                 className="flex"
+                aria-label="Student ID or CCCApply ID selection"
               >
                 <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="yes" id="hasCCCApplyId-yes" />
+                  <RadioGroupItem value="yes" id="hasCCCApplyId-yes" aria-label="Yes, I have a student ID or CCCApply ID" />
                   <Label htmlFor="hasCCCApplyId-yes">Yes</Label>
                 </div>
                 <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="no" id="hasCCCApplyId-no" />
+                  <RadioGroupItem value="no" id="hasCCCApplyId-no" aria-label="No, I don't have a student ID or CCCApply ID" />
                   <Label htmlFor="hasCCCApplyId-no">No</Label>
                 </div>
               </RadioGroup>
@@ -481,13 +577,15 @@ export default function CPLRequestModal({
                   placeholder="Enter student ID if available, if not your CCCApply ID"
                   onChange={(e) => setCCCApplyId(e.target.value)}
                   required
+                  aria-required="true"
+                  aria-label="Student ID or CCCApply ID"
                 />
               </div>
             )}
           </div>
           {hasCCCApplyId && cccApplyId && cccApplyId.length > 0 && (
             <>
-              <div className="overflow-y-auto max-h-[550px] p-2">
+              <div className="overflow-y-auto max-h-[550px] p-2" role="region" aria-label="Form Details">
                 <div className="grid lg:grid-cols-2 sm:grid-cols-1 gap-4 py-4">
                   <div>
                     <div className="grid grid-cols-2 gap-4">
@@ -501,6 +599,8 @@ export default function CPLRequestModal({
                           onChange={(e) => setFirstName(e.target.value)}
                           required
                           placeholder="Enter your first name"
+                          aria-required="true"
+                          aria-label="First Name"
                         />
                       </div>
                       <div className="grid gap-y-4">
@@ -513,6 +613,8 @@ export default function CPLRequestModal({
                           onChange={(e) => setLastName(e.target.value)}
                           required
                           placeholder="Enter your last name"
+                          aria-required="true"
+                          aria-label="Last Name"
                         />
                       </div>
                     </div>
@@ -527,36 +629,40 @@ export default function CPLRequestModal({
                         onChange={(e) => setEmail(e.target.value)}
                         required
                         placeholder="Enter your email address"
+                        aria-required="true"
+                        aria-label="Email Address"
                       />
                     </div>
                     <FileAttachments
                       files={files}
                       onFileChange={handleFileChange}
                       onRemoveFile={removeFile}
+                      aria-label="File Attachments"
                     />
                   </div>
                   <div>
                     <div className="grid gap-y-4">
-                      <Label htmlFor="" className="font-bold">
+                      <Label htmlFor="selected-courses" className="font-bold">
                         Selected Courses:
                       </Label>
-                      <ul className="list-disc list-inside overflow-y-auto max-h-64">
+                      <ul className="list-disc list-inside overflow-y-auto max-h-64" id="selected-courses" role="list" aria-label="Selected Courses List">
                         {collegeSelectedCourses.map((id) => {
                           const course = courses.find(
                             (c) => c.OutlineID.toString() === id
                           );
                           return course ? (
-                            <li key={id} className="text-sm">
+                            <li key={id} className="text-sm" role="listitem">
                               {course.Subject} {course.CourseNumber}:{" "}
                               {course.CourseTitle}
                               {course.IndustryCertifications &&
                                 course.IndustryCertifications.length > 0 && (
-                                  <ul className="list-none ml-4 mt-1">
+                                  <ul className="list-none ml-4 mt-1" role="list" aria-label={`Certifications for ${course.Subject} ${course.CourseNumber}`}>
                                     {course.IndustryCertifications.map(
                                       (cert, index) => (
                                         <li
                                           key={index}
                                           className="flex items-center space-x-2 py-1"
+                                          role="listitem"
                                         >
                                           <Checkbox
                                             id={`cert-${id}-${index}`}
@@ -572,6 +678,7 @@ export default function CPLRequestModal({
                                                 checked as boolean
                                               )
                                             }
+                                            aria-label={`Select ${cert.IndustryCertification} certification`}
                                           />
                                           <label
                                             htmlFor={`cert-${id}-${index}`}
@@ -596,10 +703,11 @@ export default function CPLRequestModal({
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <div className="flex items-start text-xs cursor-help">
+                          <div className="flex items-start text-xs cursor-help" role="button" tabIndex={0} aria-label="Documentation requirements information">
                             <Info
                               size={32}
                               className="ml-3 text-gray-400 mr-2"
+                              aria-hidden="true"
                             />
                             <p className="text-sm text-left">
                               Please provide documentation that showcases your
@@ -608,7 +716,7 @@ export default function CPLRequestModal({
                             </p>
                           </div>
                         </TooltipTrigger>
-                        <TooltipContent className="p-4 text-xs">
+                        <TooltipContent className="p-4 text-xs" role="tooltip">
                           <ul className="list-disc list-inside">
                             <li>Certificate</li>
                             <li>License</li>
@@ -624,8 +732,8 @@ export default function CPLRequestModal({
                         </TooltipContent>
                       </Tooltip>
                     </TooltipProvider>
-                    <div className="flex items-center text-sm text-gray-500 bg-gray-100 p-3 mt-4 rounded-md">
-                      <AlertCircle className="mr-2 h-4 w-4 flex-shrink-0" />
+                    <div className="flex items-center text-sm  bg-gray-100 p-3 mt-4 rounded-md" role="alert">
+                      <AlertCircle className="mr-2 h-4 w-4 flex-shrink-0" aria-hidden="true" />
                       <p>
                         Your information will be kept confidential and used only
                         for CPL evaluation purposes.
@@ -644,18 +752,32 @@ export default function CPLRequestModal({
                         onChange={(e) =>
                           setUnlistedQualifications(e.target.value)
                         }
+                        aria-label="Additional Qualifications"
                       />
                     </div>
                   </div>
                 </div>
               </div>
+              <TermsOfServiceCheckbox
+                checked={termsAccepted}
+                onCheckedChange={setTermsAccepted}
+                required
+              />
               <div className="flex justify-center w-full">
                 <Button
                   type="submit"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || !termsAccepted}
                   className="w-full"
+                  aria-label={isSubmitting ? "Submitting request..." : "Submit CPL Request"}
                 >
-                  {isSubmitting ? "Submitting..." : "Submit Request"}
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                      Submitting...
+                    </>
+                  ) : (
+                    "Submit Request"
+                  )}
                 </Button>
               </div>
             </>
