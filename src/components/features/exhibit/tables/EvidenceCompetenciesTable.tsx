@@ -13,7 +13,7 @@ interface EvidenceCompetenciesTableProps {
 export function EvidenceCompetenciesTable({ evidence }: EvidenceCompetenciesTableProps) {
   const columns = [
     { 
-      header: 'Required Evidence', 
+      header: 'Required Evidence Type', 
       accessor: (item: EvidenceCompetencyWithType) => item.CompetencyType?.Description || ''
     },
     { 

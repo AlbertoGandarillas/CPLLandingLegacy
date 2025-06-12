@@ -8,7 +8,7 @@ interface EvidenceCompetenciesTableProps {
 }
 
 const columns = [
-  { key: "evidenceDescription", label: "Description" },
+  { key: "evidenceDescription", label: "Required Evidence Type" },
   { key: "Notes", label: "Public Notes" },
   { key: "ActiveCurrent", label: "Active" },
 ];
@@ -34,7 +34,7 @@ export function EvidenceCompetenciesTable({ exhibitId }: EvidenceCompetenciesTab
 
   return (
     <div className="mt-4">
-      <h3 className="text-lg font-semibold mb-2">Evidence Competencies</h3>
+      <h3 className="text-lg font-semibold mb-2">Required Evidence</h3>
       <DataTable 
         data={transformedData} 
         columns={columns} 

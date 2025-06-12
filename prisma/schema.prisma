@@ -812,8 +812,8 @@ model VeteranDocuments {
   Field            String?   
   DocumentTypeID   Int?
   NewDate          DateTime? 
-  IsValidPdfFormat Boolean?
   IsBlank          Boolean?
+  IsRedacted       Boolean?
   veteran          Veteran   @relation(fields: [VeteranID], references: [id])
 }
 
