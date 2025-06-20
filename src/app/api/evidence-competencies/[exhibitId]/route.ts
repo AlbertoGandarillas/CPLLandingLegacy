@@ -8,7 +8,7 @@ export async function GET(
   { params }: { params: { exhibitId: string } }
 ) {
   try {
-    const evidenceCompetencies = await prisma.cPLEvidenceCompetency.findMany({
+    const evidenceCompetencies = await prisma.exhibitEvidence.findMany({
       where: {
         ExhibitID: parseInt(params.exhibitId),
       },
@@ -19,7 +19,7 @@ export async function GET(
     return NextResponse.json(evidenceCompetencies);
   } catch (error) {
     return NextResponse.json(
-      { error: "Failed to fetch evidence competencies" },
+      { error: "Failed to fetch Required Evidence" },
       { status: 500 }
     );
   }

@@ -1,7 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import { useExhibitDocuments } from "../../hooks/useExhibitDocuments";
-import { CPLExhibitDocuments } from "@prisma/client";
+import { ExhibitDocument } from "@prisma/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { FileDown, FileText, Loader2 } from "lucide-react";
@@ -14,10 +14,10 @@ interface ExhibitDocumentsProps {
 export function ExhibitDocumentsTable({ exhibitId }: ExhibitDocumentsProps) {
   const { data: documents, isLoading, error } = useExhibitDocuments(exhibitId);
   const [isDownloading, setIsDownloading] = useState(false);
-  const handleDownload = async (doc: CPLExhibitDocuments) => {
+  const handleDownload = async (doc: ExhibitDocument) => {
     try {
       const response = await fetch(
-        `/api/download-document/${doc.id}`
+        `/api/download-document/${doc.ExhibitDocumentID}`
       );
 
       if (!response.ok) {
@@ -80,7 +80,7 @@ export function ExhibitDocumentsTable({ exhibitId }: ExhibitDocumentsProps) {
           <ul className="space-y-4">
             {documents.map((doc) => (
               <li
-                key={doc.id}
+                key={doc.ExhibitDocumentID}
                 className="flex items-center justify-between p-2 bg-secondary rounded-lg hover:bg-secondary/80 transition-colors"
               >
                 <div className="flex items-center space-x-2">
@@ -91,10 +91,10 @@ export function ExhibitDocumentsTable({ exhibitId }: ExhibitDocumentsProps) {
                       <span>{getFileExtension(doc.FileName)}</span>
                       <span>•</span>
                       <span>Added on {formatDate(doc.CreatedOn)}</span>
-                      {doc.FileDescription && (
+                      {doc.FileName && (
                         <>
                           <span>•</span>
-                          <span>{doc.FileDescription}</span>
+                          <span>{doc.FileName}</span>
                         </>
                       )}
                     </div>

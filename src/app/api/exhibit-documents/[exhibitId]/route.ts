@@ -8,9 +8,9 @@ export async function GET(
   { params }: { params: { exhibitId: string } }
 ) {
   try {
-    const exhibitDocuments = await prisma.cPLExhibitDocuments.findMany({
+    const exhibitDocuments = await prisma.exhibitDocument.findMany({
       where: {
-        CPLExhibitID: parseInt(params.exhibitId),
+        ExhibitID: parseInt(params.exhibitId),
       },
     });
     return NextResponse.json(exhibitDocuments);

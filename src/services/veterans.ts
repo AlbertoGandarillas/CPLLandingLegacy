@@ -22,6 +22,7 @@ export interface VeteranDocumentData {
   DocumentTypeID?: number;
   user_id?: number;
   Field?: string;
+  IsRedacted?: boolean;
 }
 
 export interface CheckVeteranParams {
@@ -74,6 +75,7 @@ export const veteranApi = {
               if (redactResult.redactable && redactResult.redactedJST) {
                 // If redaction was successful, use the redacted version
                 doc.BinaryData = redactResult.redactedJST;
+                doc.IsRedacted = true;
                 console.log(`Successfully redacted and using redacted version of ${doc.Filename}`);
               } else {
                 // If redaction failed, keep the original file
