@@ -19,6 +19,7 @@ import { veteranApi } from "@/services/veterans";
 import { jstDocumentService } from '@/services/jstDocumentService';
 import { useCheckJst } from '@/hooks/useCheckJst';
 import { TermsOfServiceCheckbox } from "./TermsOfServiceCheckbox";
+import { applicationLogsApi } from "@/services/applicationLogs";
 
 interface ContactFormProps {
   isOpen: boolean;
@@ -263,6 +264,26 @@ export function ContactForm({
         if (!veteran) {
           throw new Error("Failed to create or retrieve veteran record");
         }
+
+        let logMessage ="Veteran=" + firstName + " " +  lastName + ", Email= " + email;
+
+        let applicationlog = await applicationLogsApi.create(
+         {
+           Thread:"0",
+           Level:"INFO",
+           Logger:"Landing Page Log Api",
+           Message: logMessage,
+           Exception: "",
+           Type:3,
+           MenuID:0,
+           UserID:0,
+           UserName:"",
+           UserEmail:"",
+           CollegeID:CollegeID ? parseInt(CollegeID) : undefined,
+           ActionTaken:"Landing Page CPL Request"
+         },
+
+       );
       } catch (error: any) {
         console.error("Veteran processing error:", error);
         throw new Error(
