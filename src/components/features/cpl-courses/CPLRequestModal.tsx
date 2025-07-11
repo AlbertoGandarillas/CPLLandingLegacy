@@ -443,7 +443,7 @@ export default function CPLRequestModal({
             Logger:"Landing Page Log Api",
             Message: logMessage,
             Exception: "",
-            Type:3,
+            Type:16,
             MenuID:0,
             UserID:0,
             UserName:"",
