@@ -170,7 +170,6 @@ export default function Home({ params }: any) {
                 <AccordionContent>
                   <Card>
                     <CardHeader className="bg-white">
-                      <h2 className="text-2xl font-semibold">About</h2>
                     </CardHeader>
                     <CardContent className="max-h-[350px] text-center overflow-y-auto">
                       <div
