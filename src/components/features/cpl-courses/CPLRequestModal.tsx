@@ -29,6 +29,7 @@ import { catalogYearApi } from "@/services/catalogYear";
 import { jstDocumentService } from "@/services/jstDocumentService";
 import { useCheckJst } from '@/hooks/useCheckJst';
 import { TermsOfServiceCheckbox } from "@/components/shared/TermsOfServiceCheckbox";
+import { applicationLogsApi } from "@/services/applicationLogs";
 
 interface CPLRequestModalProps {
   isOpen: boolean;
@@ -430,7 +431,28 @@ export default function CPLRequestModal({
         if (!veteran) {
           throw new Error("Failed to create or retrieve veteran record");
         }
+        //Catching CPL Event into MAPApplicationLog
 
+
+        let logMessage ="Veteran=" + firstName + " " +  lastName + ", Email= " + email;
+
+         let applicationlog = await applicationLogsApi.create(
+          {
+            Thread:"0",
+            Level:"INFO",
+            Logger:"Landing Page Log Api",
+            Message: logMessage,
+            Exception: "",
+            Type:16,
+            MenuID:0,
+            UserID:0,
+            UserName:"",
+            UserEmail:"",
+            CollegeID:CollegeID ? parseInt(CollegeID) : undefined,
+            ActionTaken:"Landing Page CPL Request"
+          },
+
+        );
         // Step 4: Send email notification
         try {
           await handleCPLRequestSubmit(
