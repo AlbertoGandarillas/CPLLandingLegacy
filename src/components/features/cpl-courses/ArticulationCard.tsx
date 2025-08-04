@@ -100,6 +100,24 @@ export default function ArticulationCard({
               <HoverCardContent className="w-[450px] font-normal max-h-[300px] overflow-y-auto text-sm">
                 <h3 className="text-lg font-bold mb-2">Catalog Description</h3>
                 {articulation.Catalog}
+                
+                {articulation.StudentLearningOutcomes && articulation.StudentLearningOutcomes.length > 0 && (
+                  <div className="mt-4">
+                    <h4 className="text-lg font-semibold mb-2">Course Student Learning Outcomes</h4>
+                    <ul className="list-disc pl-4 space-y-1">
+                      {articulation.StudentLearningOutcomes
+                        .sort((a, b) => (a.SLOSorder || 0) - (b.SLOSorder || 0))
+                        .map((slo, index) => (
+                          <li key={index} className="text-sm">
+                            {slo.SLOHeader && (
+                              <span className="font-medium">{slo.SLOHeader}: </span>
+                            )}
+                            {slo.SLODescription}
+                          </li>
+                        ))}
+                    </ul>
+                  </div>
+                )}
               </HoverCardContent>
             </HoverCard>
           </div>

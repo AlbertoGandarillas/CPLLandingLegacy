@@ -63,7 +63,8 @@ export async function GET(request: NextRequest) {
             include: {
               evidenceCompetencies: true
             }
-          }
+          },
+          StudentLearningOutcomes: true
         },
         orderBy: [{ Subject: "asc" }, { CourseNumber: "asc" }],
       });
@@ -158,6 +159,7 @@ export async function GET(request: NextRequest) {
                 evidenceCompetencies: true
               }
             },
+            StudentLearningOutcomes: true
           },
           orderBy: [{ Subject: "asc" }, { CourseNumber: "asc" }],
           skip: (page - 1) * limit,
