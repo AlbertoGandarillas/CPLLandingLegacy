@@ -427,6 +427,7 @@ model ViewCPLCourses {
     Course                   String?  @db.VarChar(Max)    
     Catalog                  String?
     IndustryCertifications   ViewCPLIndustryCertifications[]
+    StudentLearningOutcomes   StudentLearningOutcome[]
 }
 
 model ViewCPLIndustryCertifications {
@@ -914,6 +915,18 @@ model ViewExportArticulatedExhibits {
   CIDNumber String?
   CollaborativeType String?
   @@id([id])
+}
+
+model StudentLearningOutcome {
+  id Int @id @default(autoincrement())
+  outline_id Int
+  SLODescription String? 
+  SLOHeader String? 
+  user_id Int?
+  SLOSorder Int?
+  CollegeID Int?
+  LastUpdatedOn DateTime?
+  Course ViewCPLCourses @relation(fields: [outline_id], references: [OutlineID])
 }
 
 model MAPApplicationLog {
