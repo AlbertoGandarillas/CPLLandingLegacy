@@ -110,7 +110,7 @@ export default function ArticulationCard({
                         .map((slo, index) => (
                           <li key={index} className="text-sm">
                             {slo.SLOHeader && (
-                              <span className="font-bold">{slo.SLOHeader} </span>
+                              <span className="font-medium">{slo.SLOHeader} </span>
                             )}
                             {slo.SLODescription}
                           </li>
