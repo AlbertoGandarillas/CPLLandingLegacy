@@ -65,7 +65,7 @@ const CPLChart: React.FC<CPLChartProps> = ({ data }) => {
     const areaPercent = (college.AreaCredits / totalUnits);
     const electivePercent = (college.ElectiveCredits / totalUnits);
 
-    return 1 + (coursePercent * 0.2) - (areaPercent * 0.1) - (electivePercent * 0.6);
+    return 1 + (coursePercent * 0.2) - (areaPercent * 0.1) - (electivePercent * 1.2);
   };
 
   const calculateImpactScore = (college: College): number => {

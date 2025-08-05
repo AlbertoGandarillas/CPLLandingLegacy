@@ -928,3 +928,20 @@ model StudentLearningOutcome {
   LastUpdatedOn DateTime?
   Course ViewCPLCourses @relation(fields: [outline_id], references: [OutlineID])
 }
+
+model MAPApplicationLog {
+  ApplicationLogId Int   @id @default(autoincrement())
+  Date DateTime @default(now()) @db.DateTime 
+  Thread String?
+  Level String?
+  Logger String?
+  Message String?
+  Exception String
+  Type Int?
+  MenuID Int?
+  UserID Int?
+  UserName String?
+  UserEmail String?
+  CollegeID Int?
+  ActionTaken String?
+}
