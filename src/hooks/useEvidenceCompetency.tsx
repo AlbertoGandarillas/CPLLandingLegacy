@@ -1,21 +1,16 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
+import { ExhibitEvidence, EvidenceType } from "@prisma/client";
 
-interface CompetencyType {
-  ID: number;
-  EvidenCompetency: string;
-  Description: string;
-}
-
-interface EvidenceCompetency {
-  ID: number;
-  ExhibitID: number;
-  ExhibitEvidenceID: number;
-  CollegeID: number;
-  Notes: string | null;
-  EvidenceType: number | null;
-  ActiveCurrent: boolean | null;
-  CompetencyType: CompetencyType | null;
+interface EvidenceCompetencyWithType extends ExhibitEvidence {
+  CompetencyType: {
+    ID: number;
+    Description: string | null;
+    CreatedBy: number | null;
+    CreatedOn: Date | null;
+    Active: boolean | null;
+    SortOrder: number | null;
+  } | null;
 }
 
 export function useEvidenceCompetency(exhibitId: string) {
@@ -26,7 +21,7 @@ export function useEvidenceCompetency(exhibitId: string) {
       if (!response.ok) {
         throw new Error("Failed to fetch evidence competency");
       }
-      return response.json() as Promise<EvidenceCompetency[]>;
+      return response.json() as Promise<EvidenceCompetencyWithType[]>;
     },
   });
 }
