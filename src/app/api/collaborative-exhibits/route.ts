@@ -108,72 +108,77 @@ export async function GET(request: NextRequest) {
 
     if (isExport) {
       try {
-        // Get all records from ViewExportArticulatedExhibits with filters
-        const results = await db.viewExportArticulatedExhibits.findMany({
+        console.log('Export filters:', { status, ccc, modelOfLearning, cplType, creditRecommendation, industryCert, topCode, cidNumber, collegeID, searchTerm });
+        
+        // Use the same query logic as the main query but without pagination
+        const exportExhibits = await db.viewCPLCollaborativeExhibits.findMany({
           where: {
-            ...(ccc === "1" ? {
-              CollaborativeType: { contains: "CCC" }
-            } : {}),
-            ...(modelOfLearning ? {
-              ModelOfLearning: parseInt(modelOfLearning)
-            } : {}),
-            ...(cplType ? {
-              CPLType: parseInt(cplType)
-            } : {}),
-            ...(creditRecommendation ? {
-              CreditRecommendation: {
-                contains: creditRecommendation
-              }
-            } : {}),
-            ...(industryCert ? {
-              Title: {
-                contains: industryCert
-              }
-            } : {}),
-            ...(topCode ? {
-              TopCode: parseInt(topCode)
-            } : {}),
-            ...(cidNumber ? {
-              CIDNumber: {
-                contains: cidNumber
-              }
-            } : {}),
-            ...(collegeID ? {
-              OR: [
-                { CollegeID: parseInt(collegeID) },
-              ]
-            } : {}),
-            ...(status && status !== "all" ? {
-              Status: status
-            } : {}),
-            ...(searchTerm ? {
-              OR: [
-                { Title: { contains: searchTerm } },
-                { AceID: { contains: searchTerm } },
-                { college: { contains: searchTerm } },
-                { Course: { contains: searchTerm } },
-                { CreditRecommendation: { contains: searchTerm } }
-              ]
-            } : {})
+            ...exhibitsWhere,
+            ...(status !== "all" && status ? 
+              status === "NotArticulated" ? {
+                creditRecommendations: {
+                  none: {
+                    articulations: {
+                      some: {}
+                    }
+                  }
+                }
+              } : {
+                creditRecommendations: {
+                  some: {
+                    articulations: {
+                      some: {
+                        Status: status === "In Progress" ? 
+                          { in: ["In Progress", "Not Articulated"] } : 
+                          status
+                      }
+                    }
+                  }
+                }
+              } 
+            : {})
           },
-          orderBy: [
-            { AceID: 'asc' },
-            { CreditRecommendation: 'asc' }
-          ]
+          include: {
+            collaborativeTypes: true,
+            creditRecommendations: {
+              include: {
+                articulations: status !== "all" && status ? {
+                  where: status === "NotArticulated" ? {} : {
+                    Status: status === "In Progress" ? 
+                      { in: ["In Progress", "Not Articulated"] } : 
+                      status
+                  }
+                } : true
+              }
+            }
+          },
+          orderBy: {
+            Title: "asc",
+          },
         });
 
+        console.log('Export results count:', exportExhibits.length);
+        if (exportExhibits.length > 0) {
+          console.log('Sample result:', exportExhibits[0]);
+        }
+
         // Format the results for export
-        const formattedResults = results.map(exhibit => ({
-          ExhibitID: exhibit.AceID || "",
-          Title: exhibit.Title || "",
-          Version: exhibit.VersionNumber || "",
-          "Credit Recommendation": exhibit.CreditRecommendation || "",
-          "Skill Level": exhibit.SkillLevel || "",
-          Status: exhibit.Status || "",
-          "Articulation College": exhibit.college || "",
-          Course: exhibit.Course || "",
-          "Collaborative Types": exhibit.CollaborativeType || ""
-        }));
+        const formattedResults = exportExhibits.map(exhibit => {
+          const creditRecommendation = exhibit.creditRecommendations?.[0]?.CreditRecommendation || '';
+          const collaborativeType = exhibit.collaborativeTypes?.[0]?.Description || '';
+          
+          return {
+            ExhibitID: exhibit.AceID || "",
+            Title: exhibit.Title || "",
+            Version: exhibit.VersionNumber || "",
+            "Credit Recommendation": creditRecommendation,
+            "Skill Level": "", // Not available in this view
+            Status: "", // Not available in this view
+            "Articulation College": exhibit.college || "",
+            Course: exhibit.ArticulatedCourses || "",
+            "Collaborative Types": collaborativeType
+          };
+        });
 
         return NextResponse.json(formattedResults);
       } catch (error) {
