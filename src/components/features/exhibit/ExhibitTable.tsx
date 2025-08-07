@@ -81,7 +81,6 @@ export function ExhibitTable<T extends Record<string, any>>({ title, data, colum
         fontSize: "0.75rem", // text-xs equivalent
         fontFamily: "var(--font-sans)",
         padding: "8px",
-        backgroundColor: theme === "dark" ? "hsl(var(--muted))" : "hsl(var(--muted))",
         borderBottom: "1px solid hsl(var(--border))",
       },
     },
