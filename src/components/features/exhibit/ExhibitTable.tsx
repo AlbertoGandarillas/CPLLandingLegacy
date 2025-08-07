@@ -17,8 +17,6 @@ interface ExhibitTableProps<T extends Record<string, any>> {
 export function ExhibitTable<T extends Record<string, any>>({ title, data, columns }: ExhibitTableProps<T>) {
   const { theme } = useTheme();
 
-  if (!data || data.length === 0) return null;
-
   // Convert columns to MRT format
   const mrtColumns = useMemo<MRT_ColumnDef<T>[]>(
     () =>
@@ -48,7 +46,7 @@ export function ExhibitTable<T extends Record<string, any>>({ title, data, colum
 
   const table = useMaterialReactTable({
     columns: mrtColumns,
-    data,
+    data: data || [],
     enableTopToolbar: false,
     enableBottomToolbar: false,
     enableStickyHeader: true,
@@ -103,6 +101,8 @@ export function ExhibitTable<T extends Record<string, any>>({ title, data, colum
       },
     },
   });
+
+  if (!data || data.length === 0) return null;
 
   return (
     <div>
