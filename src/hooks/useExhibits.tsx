@@ -14,7 +14,7 @@ export interface ExhibitWithRelations extends ACEExhibit {
       SortOrder: number | null;
     } | null;
   })[];
-  Documents: ExhibitDocument[];
+  CPLDocuments: ExhibitDocument[];
   CreditRecommendations: (ACEExhibitCriteria & {
     Course: {
       CIDNumber: string | null;

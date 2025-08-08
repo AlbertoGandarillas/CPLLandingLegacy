@@ -1,20 +1,12 @@
-import React, { useMemo, useState } from "react";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-import { ArrowUpDown } from "lucide-react";
+import React, { useMemo } from "react";
+import { MaterialReactTable, useMaterialReactTable, type MRT_ColumnDef } from "material-react-table";
+import { useTheme } from "next-themes";
 
 interface Column {
   key: string;
   label: string;
-  headerAlign?: string; // Add alignment for header
-  cellAlign?: string;  // Add alignment for cells
+  headerAlign?: string;
+  cellAlign?: string;
 }
 
 interface DataTableProps {
@@ -30,93 +22,107 @@ export function DataTable({
   onRowClick,
   maxHeight = "400px",
 }: DataTableProps) {
-  const [sorting, setSorting] = useState<{
-    column: string;
-    direction: "asc" | "desc";
-  }>({ column: "", direction: "asc" });
+  const { theme } = useTheme();
 
-  const sortedData = useMemo(() => {
-    if (sorting.column) {
-      return [...data].sort((a, b) => {
-        if (a[sorting.column] < b[sorting.column])
-          return sorting.direction === "asc" ? -1 : 1;
-        if (a[sorting.column] > b[sorting.column])
-          return sorting.direction === "asc" ? 1 : -1;
-        return 0;
-      });
-    }
-    return data;
-  }, [data, sorting]);
+  // Convert columns to MRT format
+  const mrtColumns = useMemo<MRT_ColumnDef<any>[]>(
+    () =>
+      columns.map((column) => ({
+        accessorKey: column.key,
+        header: column.label,
+        size: 200, // Default size
+        Cell: ({ cell }) => (
+          <div className={column.cellAlign || "text-left"}>
+            {cell.getValue<string>()}
+          </div>
+        ),
+        muiTableHeadCellProps: {
+          align: (column.headerAlign?.includes('center') ? 'center' : 
+                  column.headerAlign?.includes('right') ? 'right' : 'left') as 'left' | 'center' | 'right',
+        },
+        muiTableBodyCellProps: {
+          align: (column.cellAlign?.includes('center') ? 'center' : 
+                  column.cellAlign?.includes('right') ? 'right' : 'left') as 'left' | 'center' | 'right',
+        },
+      })),
+    [columns]
+  );
+
+  const table = useMaterialReactTable({
+    columns: mrtColumns,
+    data,
+    enableTopToolbar: false,
+    enableBottomToolbar: false,
+    enableStickyHeader: true,
+    enableStickyFooter: false,
+    enablePagination: false,
+    enableColumnResizing: false,
+    enableColumnActions: false,
+    enableSorting: true,
+    layoutMode: 'grid',
+    muiTableContainerProps: {
+      sx: {
+        maxHeight,
+        width: "100%",
+        overflowX: "hidden",
+      },
+    },
+    muiTableBodyCellProps: {
+      sx: {
+        backgroundColor: theme === "dark" ? "hsl(var(--background))" : "hsl(var(--background))",
+        color: theme === "dark" ? "hsl(var(--foreground))" : "hsl(var(--foreground))",
+        fontWeight: "normal",
+        fontSize: "0.75rem", // text-xs equivalent
+        fontFamily: "var(--font-sans)",
+        padding: "12px",
+        borderBottom: "1px solid hsl(var(--border))",
+      },
+    },
+    muiTableHeadCellProps: {
+      sx: {
+        color: theme === "dark" ? "hsl(var(--muted-foreground))" : "hsl(var(--muted-foreground))",
+        fontWeight: "bold",
+        fontSize: "0.75rem", // text-xs equivalent
+        fontFamily: "var(--font-sans)",
+        padding: "12px",
+        borderBottom: "1px solid hsl(var(--border))",
+      },
+    },
+    muiTableProps: {
+      sx: {
+        fontFamily: "var(--font-sans)",
+        backgroundColor: theme === "dark" ? "hsl(var(--background))" : "hsl(var(--background))",
+        width: "100%",
+        tableLayout: "auto",
+      },
+    },
+    muiTableBodyRowProps: {
+      sx: {
+        cursor: onRowClick ? 'pointer' : 'default',
+        '&:hover': {
+          backgroundColor: theme === "dark" ? "hsl(var(--muted))" : "hsl(var(--muted))",
+        },
+      },
+      onClick: (event) => {
+        if (onRowClick) {
+          const rowIndex = event.currentTarget.getAttribute('data-index');
+          if (rowIndex !== null) {
+            const rowData = data[parseInt(rowIndex)];
+            onRowClick(rowData);
+          }
+        }
+      },
+    },
+    renderEmptyRowsFallback: () => (
+      <div className="h-24 text-center flex items-center justify-center">
+        No results.
+      </div>
+    ),
+  });
 
   return (
-    <div className="rounded-md border">
-      {/* Header Table */}
-      <div className="overflow-hidden">
-        <Table>
-          <TableHeader className="sticky top-0 bg-muted z-10">
-            <TableRow>
-              {columns.map((column) => (
-                <TableHead 
-                  key={column.key}
-                  className={`font-bold text-black ${column.headerAlign || ''}`}
-                >
-                  <Button
-                    variant="ghost"
-                    onClick={() =>
-                      setSorting({
-                        column: column.key,
-                        direction:
-                          sorting.column === column.key &&
-                          sorting.direction === "asc"
-                            ? "desc"
-                            : "asc",
-                      })
-                    }
-                  >
-                    {column.label}
-                    <ArrowUpDown className="ml-2 h-4 w-4" />
-                  </Button>
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-        </Table>
-      </div>
-
-      {/* Body Table with Scrolling */}
-      <div className="overflow-y-auto" style={{ maxHeight }}>
-        <Table>
-          <TableBody>
-            {sortedData.length ? (
-              sortedData.map((row, index) => (
-                <TableRow
-                  key={index}
-                  onClick={() => onRowClick && onRowClick(row)}
-                  className="cursor-pointer hover:bg-muted"
-                >
-                  {columns.map((column) => (
-                    <TableCell 
-                      key={column.key}
-                      className={column.cellAlign || ''}
-                    >
-                      {row[column.key]}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-24 text-center"
-                >
-                  No results.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+    <div className="rounded-md border overflow-hidden">
+      <MaterialReactTable table={table} />
     </div>
   );
 }

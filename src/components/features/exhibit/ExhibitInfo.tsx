@@ -4,7 +4,7 @@ import { useExhibits, ExhibitWithRelations } from '@/hooks/useExhibits';
 import { ExhibitHeader } from './ExhibitHeader';
 import { CreditRecommendationsTable } from './tables/CreditRecommendationsTable';
 import { RubricsTable } from './tables/RubricsTable';
-import { EvidenceCompetenciesTable } from './tables/EvidenceCompetenciesTable';
+import { EvidenceCompetenciesTable } from '@/components/shared/EvidenceCompetenciesTable';
 import { DocumentsTable } from './tables/DocumentsTable';
 import SkeletonWrapper from '@/components/shared/SkeletonWrapper';
 
@@ -27,12 +27,10 @@ function ExhibitContent({ exhibit }: { exhibit: ExhibitWithRelations }) {
                         <RubricsTable rubrics={exhibit.Rubrics} />
                     )}
 
-                    {exhibit.Evidence && exhibit.Evidence.length > 0 && (
-                        <EvidenceCompetenciesTable evidence={exhibit.Evidence} />
-                    )}
+                    <EvidenceCompetenciesTable exhibitId={exhibit.ID.toString()} />
 
-                    {exhibit.Documents && exhibit.Documents.length > 0 && (
-                        <DocumentsTable documents={exhibit.Documents} />
+                    {exhibit.CPLDocuments && exhibit.CPLDocuments.length > 0 && (
+                        <DocumentsTable documents={exhibit.CPLDocuments} />
                     )}
                 </>
             )}
