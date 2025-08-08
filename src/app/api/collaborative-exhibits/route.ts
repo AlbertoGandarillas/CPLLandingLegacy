@@ -157,8 +157,7 @@ export async function GET(request: NextRequest) {
             } : {})
           },
           orderBy: [
-            { AceID: 'asc' },
-            { CreditRecommendation: 'asc' }
+            { Title: 'asc' },
           ]
         });
 
